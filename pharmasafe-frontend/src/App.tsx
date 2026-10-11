@@ -1,0 +1,44 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AppLayout } from "./components/layout/AppLayout";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AuthProvider } from "./context/AuthContext";
+import LandingPage from "./pages/landing/LandingPage";
+import { LoginPage } from "./pages/auth/LoginPage";
+import { RegisterPage } from "./pages/auth/RegisterPage";
+import { DashboardPage } from "./pages/dashboard/DashboardPage";
+import PatientsListPage from "./pages/patients/PatientsListPage";
+import PatientProfilePage from "./pages/patients/PatientProfilePage";
+import NewPrescriptionPage from "./pages/patients/NewPrescriptionPage";
+import MedicationsCatalogPage from "./pages/medications/MedicationsCatalogPage";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/patients" element={<PatientsListPage />} />
+              <Route path="/patients/:id" element={<PatientProfilePage />} />
+              <Route
+                path="/patients/:id/prescriptions/new"
+                element={<NewPrescriptionPage />}
+              />
+              <Route
+                path="/medications"
+                element={<MedicationsCatalogPage />}
+              />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

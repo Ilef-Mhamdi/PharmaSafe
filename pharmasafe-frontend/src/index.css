@@ -1,0 +1,14 @@
+/* src/index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-matcha-50;
+  }
+
+  body {
+    @apply bg-matcha-50 text-matcha-900 font-sans antialiased;
+  }
+}

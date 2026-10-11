@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    container_name: pharmasafe_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pharmasafe
+      POSTGRES_PASSWORD: pharmasafe
+      POSTGRES_DB: pharmasafe
+    ports:
+      - "5432:5432"
+    volumes:
+      - pharmasafe_pgdata:/var/lib/postgresql/data
+
+volumes:
+  pharmasafe_pgdata:
