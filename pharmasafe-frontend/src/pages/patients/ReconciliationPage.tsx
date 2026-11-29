@@ -5,6 +5,7 @@ import { extractMedications } from "../../api/extraction";
 import { compareLists, getCurrentList } from "../../api/reconciliation";
 import { apiClient } from "../../api/client";
 import PhotoExtractPanel from "../../components/extraction/PhotoExtractPanel";
+import { useCanWrite } from "../../hooks/useCanWrite";
 import type { InteractionSeverity, Patient } from "../../types";
 import type { ExtractionConfidence, ExtractResult } from "../../types/extraction";
 import type { ReconcileItem, ReconcileResult, ReconcileStatus } from "../../types/reconciliation";
@@ -73,7 +74,7 @@ function ItemCard({ item, labelA, labelB }: { item: ReconcileItem; labelA: strin
 export default function ReconciliationPage() {
   const { id } = useParams();
   const patientId = Number(id);
-
+  const canWrite = useCanWrite();
   const [patient, setPatient] = useState<Patient | null>(null);
   const [textA, setTextA] = useState("");
   const [textB, setTextB] = useState("");
@@ -215,7 +216,7 @@ export default function ReconciliationPage() {
           />
         </div>
       </div>
-
+      {canWrite && (
       <div className="space-y-3 rounded-2xl border border-matcha-200 bg-white p-4 shadow-soft">
         <h2 className="flex items-center gap-2 font-display text-xl text-matcha-900">
           <Sparkles size={18} /> Extract from prescription text (AI)
@@ -306,8 +307,15 @@ export default function ReconciliationPage() {
         )}
       </div>
 
-      <PhotoExtractPanel labelB={labelB} onAddLines={addLinesToListB} />
+    )}    
 
+      {canWrite ? (
+        <PhotoExtractPanel labelB={labelB} onAddLines={addLinesToListB} />
+      ) : (
+        <p className="rounded-xl bg-matcha-50 p-3 text-sm text-matcha-800">
+          Your account is read-only, so AI extraction is not available.
+        </p>
+      )}
       {error && (
         <p className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           <AlertCircle size={16} /> {error}
