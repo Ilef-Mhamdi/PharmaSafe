@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { extractMedications } from "../../api/extraction";
 import { compareLists, getCurrentList } from "../../api/reconciliation";
 import { apiClient } from "../../api/client";
+import PhotoExtractPanel from "../../components/extraction/PhotoExtractPanel";
 import type { InteractionSeverity, Patient } from "../../types";
 import type { ExtractionConfidence, ExtractResult } from "../../types/extraction";
 import type { ReconcileItem, ReconcileResult, ReconcileStatus } from "../../types/reconciliation";
@@ -160,11 +161,17 @@ export default function ReconciliationPage() {
     });
   }
 
+  // Shared by the text extraction box and the photo panel.
+  function addLinesToListB(lines: string[]) {
+    if (lines.length === 0) return;
+    setTextB((prev) => [prev.trim(), ...lines].filter(Boolean).join("\n"));
+  }
+
   function addPickedToListB() {
     if (!extraction) return;
     const lines = extraction.medications.filter((_, i) => picked.has(i)).map((m) => m.line);
     if (lines.length === 0) return;
-    setTextB((prev) => [prev.trim(), ...lines].filter(Boolean).join("\n"));
+    addLinesToListB(lines);
     setExtraction(null);
     setRawText("");
   }
@@ -237,14 +244,14 @@ export default function ReconciliationPage() {
             <AlertCircle size={16} /> {extractError}
           </p>
         )}
-          {extraction && (
-            <div className="space-y-3">
-              {extraction.warnings.map((w) => (
-                <p key={w} className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
-                  <AlertCircle size={16} className="mt-0.5 shrink-0" /> {w}
-                </p>
-              ))}
-              {extraction.medications.length === 0 ? (
+        {extraction && (
+          <div className="space-y-3">
+            {extraction.warnings.map((w) => (
+              <p key={w} className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" /> {w}
+              </p>
+            ))}
+            {extraction.medications.length === 0 ? (
               <p className="text-sm text-matcha-700">No medication found in this text.</p>
             ) : (
               <ul className="space-y-2">
@@ -298,6 +305,8 @@ export default function ReconciliationPage() {
           </div>
         )}
       </div>
+
+      <PhotoExtractPanel labelB={labelB} onAddLines={addLinesToListB} />
 
       {error && (
         <p className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
