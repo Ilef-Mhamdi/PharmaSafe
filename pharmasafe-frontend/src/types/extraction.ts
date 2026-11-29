@@ -23,3 +23,9 @@ export interface ExtractResult {
   warnings: string[];
   limitations: string[];
 }
+
+// Result of reading a prescription photo. The transcript is a draft made by a vision model.
+export interface ImageExtractResult extends ExtractResult {
+  transcript: string;
+  source: "image";
+}
