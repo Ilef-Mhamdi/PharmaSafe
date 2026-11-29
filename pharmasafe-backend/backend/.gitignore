@@ -7,3 +7,10 @@ eval/prescriptions/
 eval/transcripts/
 eval/transcripts_run1/
 eval/0003_*.txt
+# old copies, not part of the project
+app/services/*.orig.py
+app/services/*.bak
+
+# dataset-derived files: do not commit until the Mendeley licence is confirmed
+eval/bilingual_manifest.jsonl
+eval/bilingual_sample40.jsonl
