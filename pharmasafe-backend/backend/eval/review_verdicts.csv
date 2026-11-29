@@ -1,0 +1,26 @@
+n,kind,id,annotation_drug,best_window,verdict
+1,fuzzy,0227,Vertinor,Verti Noy,same
+2,fuzzy,0028,Zecodol PT,Zeedol PT,same
+3,fuzzy,0562,Hazmole X,Haemole X,same
+4,fuzzy,0436,Bexilec,Bexile,same
+5,fuzzy,0436,Difans,Difsans,same
+6,fuzzy,0229,Zeloroma,ZELEROMA,same
+7,fuzzy,0115,Gavis,Gravis,same
+8,fuzzy,0607,Momodo LEX,Muomobo LEX,same
+9,fuzzy,0620,Bilanex,BIL laneC,different
+10,fuzzy,0765,Flux,flu,different
+11,fuzzy,0835,Starcef,Stancef,same
+12,fuzzy,0028,Colgate Plax mouthwash,Colgate Plax mouth,same
+13,fuzzy,0578,Maxima MUPS,Maxima nufs,same
+14,fuzzy,0433,Cefaclav,cefadlv,same
+15,fuzzy,0835,Solas,Solus,same
+16,miss,0026,Sumol DS,ml bds,unreadable
+17,miss,0033,Omdon,go m o,not_on_page
+18,miss,0143,Terectis,section,unreadable
+19,miss,0207,Napa,Nagar,unreadable
+20,miss,0658,Tyclav six hundred twenty-five,FCPS Medicine I,unreadable
+21,miss,0698,Epnedue,epnodex,unreadable
+22,miss,0658,Trova ten,throat,unreadable
+23,miss,0143,Histol,Avamist,unreadable
+24,miss,0784,Calbo D,Parelo,unreadable
+25,miss,0724,Fixocard,Fifoxenad,unreadable

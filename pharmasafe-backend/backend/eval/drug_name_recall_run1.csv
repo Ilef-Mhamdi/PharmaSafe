@@ -1,0 +1,172 @@
+id,annotation_drug,best_window,score,exact,fuzzy
+0007,Triocim,Tab Biobim,0.62,False,False
+0007,Didvozyl,Deziozyl,0.75,False,False
+0007,Tory,Toky,0.75,False,False
+0007,Nepom or Seclo,Nepom,0.59,False,False
+0026,Sumol DS,ml bds,0.67,False,False
+0026,Muctite LS,Nicolite LC,0.53,False,False
+0026,Meftal-F one,Meftal P O,0.78,False,False
+0028,Phexin,Phexin,1.0,True,True
+0028,Zecodol PT,Zeedol PT,0.82,False,True
+0028,Stolin gum paint,Stolin gum paint,1.0,True,True
+0028,Colgate Plax mouthwash,Colgate Plax mouth,0.89,False,True
+0031,Ractovit eye one,area D vision,0.48,False,False
+0031,Luvio,Luv,0.75,False,False
+0033,Montax,m o Tab,0.73,False,False
+0033,Cortan,Cordaron,0.71,False,False
+0033,Xorel,Xoral,0.8,False,True
+0033,Omdon,go m o,0.67,False,False
+0033,Citalam,Citalam,1.0,True,True
+0033,Pase,as,0.67,False,False
+0033,Follow-up,Route Ry P,0.38,False,False
+0090,Oradin,onadin,0.83,False,True
+0090,Montair,Mountai,0.86,False,True
+0090,Renova,Remor,0.55,False,False
+0096,Ginoba,Ginoba,1.0,True,True
+0096,Ne Cor-B capsule/tablet,Cap Tab Nort,0.48,False,False
+0096,Histon,Hospital,0.43,False,False
+0096,Meas,4ms,0.57,False,False
+0115,Billi,By LU,0.44,False,False
+0115,Domilux,Domi,0.73,False,False
+0115,Depilad,Dopi,0.55,False,False
+0115,Gavis,Gravis,0.91,False,True
+0115,Esita,Esim,0.67,False,False
+0143,Funeca,furocla,0.62,False,False
+0143,Histol,Avamist,0.46,False,False
+0143,M-Kent,M kent+,1.0,True,True
+0143,Avamist nasal,Avamist Nasal,1.0,True,True
+0143,Defen,elements,0.46,False,False
+0143,Terectis,section,0.53,False,False
+0207,Defcort,Deltort,0.71,False,False
+0207,Zithrin,Zithrin,1.0,True,True
+0207,Napa,Nagar,0.67,False,False
+0207,Olonase nasal,Olonase Nasal,1.0,True,True
+0207,Biltin,Biltin,1.0,True,True
+0207,Trilock,Trilock,1.0,True,True
+0227,Vertinor,Verti Noy,0.88,False,True
+0227,B C,B C,1.0,True,True
+0227,Renova,Re NOD,0.73,False,False
+0227,Ginoba,Ginoba,1.0,True,True
+0227,Minium,Medium,0.67,False,False
+0229,Roxim,Roxim,1.0,True,True
+0229,Infilm,Finix,0.55,False,False
+0229,Finix,Finix,1.0,True,True
+0229,Zeloroma,ZELEROMA,0.88,False,True
+0229,Oryza mouthwash,Oryza Mouthwash,1.0,True,True
+0232,Cof,CO,0.8,False,False
+0232,Napa,Nagar,0.67,False,False
+0232,Mon,Mon,1.0,True,True
+0242,Kefuclav,Kefclav,0.93,False,True
+0242,Fixal,Fixal,1.0,True,True
+0242,Mon,Mon,1.0,True,True
+0254,Diclofenac,Diclofen,0.89,False,True
+0254,Losect Losectil,Loxetip,0.48,False,False
+0254,Ear,gar,0.67,False,False
+0254,Advice: Water,Date,0.53,False,False
+0254,Allergic foods,College,0.4,False,False
+0254,Sticks pins or feathers,Hospital Sher,0.44,False,False
+0285,The patient,zeropain,0.56,False,False
+0285,Denvar,Denvar,1.0,True,True
+0285,Flamyd,Flamyd,1.0,True,True
+0285,Toramax,Toramax,1.0,True,True
+0285,Dexilend 30/40,Dexilend 30,0.91,False,True
+0285,Efodio,Efodio,1.0,True,True
+0285,Barbit,Barbit,1.0,True,True
+0285,Intamycin,Intamycin,1.0,True,True
+0285,Ultrafenac,Ultrafenac,1.0,True,True
+0288,Lactoride,Lactoride,1.0,True,True
+0288,Linda-S ampoules,Days Pulse,0.61,False,False
+0288,"Exephine gm, Ceftron gm, Dicephin gm, Traxon gm, Triject and Eracef",Exephine Ceftron Diciephin,0.6,False,False
+0288,Gentin and Genacyn,Gentin Genacyn,0.9,False,True
+0288,"Torax 30/60 mg, Pair 30/60 mg, Rolac 30/60 mg, Lopadol 30/60 mg, Zeropain 30/60 and Toradolin 30/60",Lopaadol Zeropain Toradolim,0.47,False,False
+0288,"Metro ml, Librazole and Metryl",Metro Librazole Metryl,0.89,False,True
+0288,"Proceptin mg, Seclo mg, Losectil mg, Cosec mg, Xelopess mg, Omenix mg, Progut mg, Sergel mg, Ometid and Maxpro",Procentin Secril Losectil,0.37,False,False
+0288,Nelbun 1/2,Nelbun 1 2,1.0,True,True
+0288,Sedil ampoule,Sedil 1 amp,0.76,False,False
+0288,Vergon ampoule,Vergon 1 amp,0.78,False,False
+0288,"Voltaline mg, Clofenac and Anadol",Rolac Lopaadol,0.54,False,False
+0433,PC,Oscyp Oscyp,0.33,False,False
+0433,Cefaclav,cefadlv,0.8,False,True
+0436,Difans,Difsans,0.92,False,True
+0436,Bexilec,Bexile,0.92,False,True
+0436,Recto Moldare,Recto amango,0.61,False,False
+0463,Hristaein,Staben,0.67,False,False
+0463,Terbin,Tebin,0.91,False,True
+0463,Tas Pantones,Tas Pantonab,0.82,False,True
+0521,Fenat,Remat,0.6,False,False
+0521,Salbutamol,Salsbudonit,0.57,False,False
+0521,Monas,monas,1.0,True,True
+0562,Hazmole X,Haemole X,0.88,False,True
+0562,Ace S,Acos,0.75,False,False
+0562,Cetrin,Cetirizine,0.75,False,False
+0562,Momodo L-Ex,Momodol Ex,1.0,True,True
+0578,Nivogal,Mivogab,0.71,False,False
+0578,Kof,keto,0.57,False,False
+0578,Maxima MUPS,Maxima nufs,0.8,False,True
+0578,Seacal DX,Secanal MX,0.71,False,False
+0607,Hazmolex,Hemolex,0.8,False,True
+0607,Zibec,Zibee,0.8,False,True
+0607,Momodo LEX,Muomobo LEX,0.84,False,True
+0607,Ceetrin,Cet 2in,0.77,False,False
+0607,Esoprexmos,Esp2ex pos,0.74,False,False
+0608,Moxacion,DOxopen,0.53,False,False
+0608,Doxover,DOxopen,0.71,False,False
+0608,Alarod,Aured,0.55,False,False
+0608,Nubram Kids,Noibam Kids,0.8,False,True
+0620,Zeroinl Plus,Strogui mmps,0.45,False,False
+0620,Flamyidi,Flamyade,0.75,False,False
+0620,Ovocal D,Ovale,0.67,False,False
+0620,Rolac,RolaC,1.0,True,True
+0620,Hwgut Mups,Strogui mmps,0.5,False,False
+0620,Bilanex,BIL laneC,0.8,False,True
+0658,Tyclav six hundred twenty-five,FCPS Medicine I,0.31,False,False
+0658,Tyclav six hundred twenty-five,FCPS Medicine I,0.31,False,False
+0658,Klasid five hundred,sick Fever,0.46,False,False
+0658,Lumona ten,Lumexin,0.5,False,False
+0658,Doxova one hundred,Rangpur Medical,0.4,False,False
+0658,Lopirel two point five,Sore throat,0.41,False,False
+0658,Bslol two point five,Tab Esotrop,0.44,False,False
+0658,Prosan fifty,Propan,0.59,False,False
+0658,Trova ten,throat,0.71,False,False
+0658,Esotid twenty,Appetite Tab,0.52,False,False
+0669,Croxim,curis,0.55,False,False
+0669,Cleaf,Cleaf,1.0,True,True
+0669,Polymal,Polymal,1.0,True,True
+0698,Epupdex,epodex,0.77,False,False
+0698,Wein DS,ceclin DS,0.71,False,False
+0698,Meftal-P,motil P,0.62,False,False
+0698,Epnedue,epnodex,0.57,False,False
+0724,Omeprazole,omeprazole,1.0,True,True
+0724,Ketorac,ketorac,1.0,True,True
+0724,Voltalin,Voltalin,1.0,True,True
+0724,Retinol Forte,Relivel forte,0.75,False,False
+0724,Metro,cetirizone,0.53,False,False
+0724,Flucloxacillin,Flagrxetimin,0.46,False,False
+0724,Cabolin,Tab Adovin,0.62,False,False
+0724,Avolac,AVOLAC,1.0,True,True
+0724,Fixocard 5/50,Fifoxenad 5g,0.55,False,False
+0724,Glysup,Glysyp,0.83,False,True
+0739,Clavusef,clavosel,0.75,False,False
+0739,Ferofex,Aevolex,0.57,False,False
+0739,Gentolite ear,Cento lite ear,0.92,False,True
+0761,Rablet,Rotal,0.55,False,False
+0761,Monpro,Amount BP,0.57,False,False
+0832,Sergel,Segel,0.91,False,True
+0832,Deflux,Deklux,0.83,False,True
+0832,Ovocal DX,Nocel DX,0.67,False,False
+0832,Gaviflux,Granilux,0.75,False,False
+0832,Cloron .5,floroom 5,0.67,False,False
+0835,Ace,Ace,1.0,True,True
+0835,Bilasten,Birlazider,0.56,False,False
+0835,Reducid,Reduxid,0.86,False,True
+0835,Starcef,Stancef,0.86,False,True
+0835,Livwel,Livwel,1.0,True,True
+0835,Solas,Solus,0.8,False,True
+0897,Beltas,Betilos,0.62,False,False
+0897,Exum MUPS,Neurobion 10mg Cap,0.33,False,False
+0897,Pesitop,Captopril,0.5,False,False
+0897,Mycocuse,Mycoxin,0.53,False,False
+0897,Desmomix,Metformin,0.47,False,False
+0920,Zenopain,Ze nopain,1.0,True,True
+0920,Esopnex,Esoprex,0.86,False,True
+0920,Corarif DX,Coranif Ds,0.78,False,False

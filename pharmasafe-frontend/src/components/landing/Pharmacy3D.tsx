@@ -1,13 +1,7 @@
 // src/components/landing/Pharmacy3D.tsx
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import {
-  ContactShadows,
-  useFBX,
-  useTexture,
-  Html,
-  useProgress,
-} from "@react-three/drei";
+import { ContactShadows, useFBX, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import type { Group, Mesh } from "three";
 
@@ -24,20 +18,18 @@ const FLIP_Y = true;
 const UNLIT = false;
 
 function Loader() {
-  const { progress } = useProgress();
   return (
-    <Html center>
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-matcha-200 border-t-matcha-500" />
-        <p className="text-xs font-bold text-matcha-700">
-          Unpacking the pharmacy… {Math.round(progress)}%
-        </p>
-      </div>
-    </Html>
+    <div
+      role="status"
+      className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3"
+    >
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-matcha-200 border-t-matcha-500" />
+      <p className="text-xs font-bold text-matcha-700">Unpacking the pharmacy…</p>
+    </div>
   );
 }
 
-function PharmacyModel() {
+function PharmacyModel({ onLoaded }: { onLoaded: () => void }) {
   const group = useRef<Group>(null);
   const fbx = useFBX(FBX_PATH);
 
@@ -47,7 +39,7 @@ function PharmacyModel() {
     TEX.awningAlpha,
   ]);
 
-  useMemo(() => {
+  useEffect(() => {
     [mainTex, awningTex, awningAlpha].forEach((t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.flipY = FLIP_Y;
@@ -114,7 +106,8 @@ function PharmacyModel() {
       console.table(rows);
       console.groupEnd();
     }
-  }, [fbx, mainTex, awningTex, awningAlpha]);
+    onLoaded();
+  }, [fbx, mainTex, awningTex, awningAlpha, onLoaded]);
 
   // Continuous slow rotation — full 360° tour
   useFrame((_, delta) => {
@@ -130,8 +123,11 @@ function PharmacyModel() {
 }
 
 export function Pharmacy3D() {
+  const [loaded, setLoaded] = useState(false);
+  const handleLoaded = useCallback(() => setLoaded(true), []);
+
   return (
-    <div className="h-[480px] w-full sm:h-[600px] lg:h-[680px]">
+    <div className="relative h-[480px] w-full sm:h-[600px] lg:h-[680px]">
       {/* `flat` turns off tone mapping so colors stay close to the textures */}
       <Canvas
         flat
@@ -152,8 +148,8 @@ export function Pharmacy3D() {
         />
         <directionalLight position={[-6, 4, -4]} intensity={0.3} color="#d5ded1" />
 
-        <Suspense fallback={<Loader />}>
-          <PharmacyModel />
+        <Suspense fallback={null}>
+          <PharmacyModel onLoaded={handleLoaded} />
           <ContactShadows
             position={[0, -1.6, 0]}
             opacity={0.28}
@@ -164,6 +160,7 @@ export function Pharmacy3D() {
           />
         </Suspense>
       </Canvas>
+      {!loaded && <Loader />}
     </div>
   );
 }

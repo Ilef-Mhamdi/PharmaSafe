@@ -1,3 +1,4 @@
+// src/pages/dashboard/DashboardPage.tsx
 import {
   Activity,
   AlertTriangle,
@@ -37,20 +38,23 @@ interface StatCard {
   label: string;
   value: number;
   icon: typeof Users;
-  accent: "brand" | "amber" | "sky" | "slate";
+  /** Depth level within the matcha family — no other hues. */
+  tone: "deep" | "mid" | "light" | "subtle";
 }
 
-const accentStyles: Record<StatCard["accent"], string> = {
-  brand: "bg-brand-100 text-brand-700",
-  amber: "bg-amber-50 text-amber-700",
-  sky: "bg-sky-50 text-sky-700",
-  slate: "bg-slate-100 text-slate-600",
+const statToneStyles: Record<StatCard["tone"], string> = {
+  deep:   "bg-matcha-600 text-matcha-50",
+  mid:    "bg-matcha-300 text-matcha-900",
+  light:  "bg-matcha-200 text-matcha-800",
+  subtle: "bg-matcha-100 text-matcha-700",
 };
 
 const eventIconMap = {
-  started: { icon: TrendingUp, tone: "bg-brand-100 text-brand-700" },
-  stopped: { icon: AlertTriangle, tone: "bg-slate-100 text-slate-600" },
-  dose_changed: { icon: Activity, tone: "bg-sky-50 text-sky-700" },
+  started:          { icon: TrendingUp,    tone: "bg-matcha-200 text-matcha-800" },
+  stopped:          { icon: AlertTriangle, tone: "bg-matcha-100 text-matcha-700" },
+  dose_changed:     { icon: Activity,      tone: "bg-matcha-300 text-matcha-900" },
+  // Functional warning color — matches the error treatment used on
+  // Login/Register pages. Keep this one red.
   adverse_reaction: { icon: AlertTriangle, tone: "bg-red-50 text-red-700" },
 } as const;
 
@@ -182,35 +186,35 @@ export function DashboardPage() {
   const today = useMemo(() => formatLongDate(new Date()), []);
 
   const statCards: StatCard[] = [
-    { label: "Patients", value: patients.length, icon: Users, accent: "brand" },
+    { label: "Patients", value: patients.length, icon: Users, tone: "deep" },
     {
       label: "Prescriptions awaiting review",
       value: draftPrescriptions.length,
       icon: ClipboardList,
-      accent: "amber",
+      tone: "mid",
     },
     {
       label: "Medication events in the last 30 days",
       value: recentEventsCount,
       icon: Activity,
-      accent: "sky",
+      tone: "light",
     },
     {
       label: "Medications in catalog",
       value: medications.length,
       icon: Pill,
-      accent: "slate",
+      tone: "subtle",
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans text-matcha-950">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-brand-800 sm:text-2xl">
+          <h1 className="font-display text-2xl font-black tracking-tight text-matcha-950 sm:text-3xl">
             {greeting}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">{today}</p>
+          <p className="mt-1 text-sm text-matcha-900/70">{today}</p>
         </div>
         <Button onClick={() => setModalOpen(true)}>
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -239,21 +243,22 @@ export function DashboardPage() {
         </Card>
       ) : (
         <>
+          {/* Stat cards — differentiated by matcha depth, not hue */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {statCards.map((stat) => {
               const Icon = stat.icon;
               return (
                 <Card key={stat.label} className="flex items-center gap-4">
                   <span
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${accentStyles[stat.accent]}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${statToneStyles[stat.tone]}`}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-2xl font-bold text-slate-800">
+                    <p className="text-2xl font-bold text-matcha-950">
                       {stat.value}
                     </p>
-                    <p className="text-xs text-slate-500">{stat.label}</p>
+                    <p className="text-xs text-matcha-800/70">{stat.label}</p>
                   </div>
                 </Card>
               );
@@ -264,14 +269,14 @@ export function DashboardPage() {
             <Card className="lg:col-span-2">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-matcha-200 text-matcha-800">
                     <ClipboardList className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <h2 className="text-base font-semibold text-slate-800">
+                  <h2 className="text-base font-semibold text-matcha-950">
                     Prescriptions awaiting review
                   </h2>
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-matcha-900/60">
                   {draftPrescriptions.length} item
                   {draftPrescriptions.length === 1 ? "" : "s"}
                 </span>
@@ -286,7 +291,7 @@ export function DashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-brand-100 text-xs uppercase tracking-wide text-slate-500">
+                      <tr className="border-b border-matcha-200 text-xs uppercase tracking-wide text-matcha-800/70">
                         <th scope="col" className="py-2.5 pr-3 font-medium">
                           Patient
                         </th>
@@ -304,20 +309,20 @@ export function DashboardPage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-brand-100">
+                    <tbody className="divide-y divide-matcha-100">
                       {draftPrescriptions.map((prescription) => (
                         <tr key={prescription.id}>
-                          <td className="py-3 pr-3 font-medium text-slate-800">
+                          <td className="py-3 pr-3 font-medium text-matcha-950">
                             {patientNameById.get(prescription.patient_id) ??
                               `Patient #${prescription.patient_id}`}
                           </td>
-                          <td className="py-3 pr-3 text-slate-600">
+                          <td className="py-3 pr-3 text-matcha-900/75">
                             {prescription.issued_date ?? "Not recorded"}
                           </td>
-                          <td className="py-3 pr-3 text-slate-600">
+                          <td className="py-3 pr-3 text-matcha-900/75">
                             {prescription.prescriber_name ?? "Not recorded"}
                           </td>
-                          <td className="py-3 pr-3 text-slate-600">
+                          <td className="py-3 pr-3 text-matcha-900/75">
                             {prescription.items?.length ?? 0}
                           </td>
                           <td className="py-3 text-right">
@@ -328,7 +333,7 @@ export function DashboardPage() {
                                   `/patients/${prescription.patient_id}?tab=prescriptions`
                                 )
                               }
-                              className="rounded-xl px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                              className="rounded-xl px-3 py-1.5 text-xs font-bold text-matcha-700 transition-colors hover:bg-matcha-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200"
                             >
                               Review
                             </button>
@@ -343,10 +348,10 @@ export function DashboardPage() {
 
             <Card>
               <div className="mb-4 flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-matcha-200 text-matcha-800">
                   <Activity className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <h2 className="text-base font-semibold text-slate-800">
+                <h2 className="text-base font-semibold text-matcha-950">
                   Recent activity
                 </h2>
               </div>
@@ -369,7 +374,7 @@ export function DashboardPage() {
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm text-slate-800">
+                          <p className="text-sm text-matcha-950">
                             <span className="font-medium">
                               {medicationNameById.get(event.medication_id) ??
                                 `Medication #${event.medication_id}`}
@@ -380,7 +385,7 @@ export function DashboardPage() {
                                 `Patient #${event.patient_id}`}
                             </span>
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-matcha-800/70">
                             {formatRelativeDate(event.event_date)}
                           </p>
                         </div>
@@ -393,28 +398,28 @@ export function DashboardPage() {
           </div>
 
           <Card>
-            <h2 className="mb-4 text-base font-semibold text-slate-800">
+            <h2 className="mb-4 text-base font-semibold text-matcha-950">
               Quick actions
             </h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="group flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-4 text-left transition-colors hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                className="group flex items-center gap-3 rounded-2xl border border-matcha-200 bg-matcha-100/60 p-4 text-left transition-colors hover:bg-matcha-200/60 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-matcha-50 text-matcha-700">
                   <UserPlus className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-slate-800">
+                  <span className="block text-sm font-semibold text-matcha-950">
                     New patient
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">
+                  <span className="mt-0.5 block text-xs text-matcha-900/70">
                     Add a record to begin a review
                   </span>
                 </span>
                 <ArrowRight
-                  className="ml-auto h-4 w-4 text-brand-600 transition-transform group-hover:translate-x-0.5"
+                  className="ml-auto h-4 w-4 text-matcha-600 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </button>
@@ -422,21 +427,21 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate("/medications")}
-                className="group flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-4 text-left transition-colors hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                className="group flex items-center gap-3 rounded-2xl border border-matcha-200 bg-matcha-100/60 p-4 text-left transition-colors hover:bg-matcha-200/60 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-matcha-50 text-matcha-700">
                   <FlaskConical className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-slate-800">
+                  <span className="block text-sm font-semibold text-matcha-950">
                     Browse medications
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">
+                  <span className="mt-0.5 block text-xs text-matcha-900/70">
                     Search the medication catalog
                   </span>
                 </span>
                 <ArrowRight
-                  className="ml-auto h-4 w-4 text-brand-600 transition-transform group-hover:translate-x-0.5"
+                  className="ml-auto h-4 w-4 text-matcha-600 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </button>
@@ -444,32 +449,32 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate("/patients")}
-                className="group flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-4 text-left transition-colors hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                className="group flex items-center gap-3 rounded-2xl border border-matcha-200 bg-matcha-100/60 p-4 text-left transition-colors hover:bg-matcha-200/60 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-matcha-50 text-matcha-700">
                   <Stethoscope className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-slate-800">
+                  <span className="block text-sm font-semibold text-matcha-950">
                     Open patients list
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">
+                  <span className="mt-0.5 block text-xs text-matcha-900/70">
                     Review patients and their history
                   </span>
                 </span>
                 <ArrowRight
-                  className="ml-auto h-4 w-4 text-brand-600 transition-transform group-hover:translate-x-0.5"
+                  className="ml-auto h-4 w-4 text-matcha-600 transition-transform group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </button>
             </div>
           </Card>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-white p-4">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+          <div className="flex items-start gap-3 rounded-2xl border border-matcha-200 bg-matcha-50 p-4">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-matcha-200 text-matcha-700">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </span>
-            <p className="text-xs text-slate-500 sm:text-sm">
+            <p className="text-xs text-matcha-900/75 sm:text-sm">
               Flags shown here are information for pharmacist review, not
               clinical conclusions.
             </p>
@@ -507,7 +512,7 @@ export const DashboardPageSkeleton = () => (
     </div>
     <Card>
       <div className="flex items-center gap-3">
-        <FileText className="h-4 w-4 text-brand-600" aria-hidden="true" />
+        <FileText className="h-4 w-4 text-matcha-600" aria-hidden="true" />
         <Skeleton className="h-4 w-40" />
       </div>
     </Card>

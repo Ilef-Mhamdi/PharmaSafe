@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: pharmasafe
       POSTGRES_DB: pharmasafe
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pharmasafe_pgdata:/var/lib/postgresql/data
 

@@ -1,3 +1,4 @@
+// src/components/patients/PatientFormModal.tsx
 import { UserPlus, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPatient } from "../../api/patients";
@@ -30,6 +31,15 @@ function todayIso(): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+/** Shared input chrome — matches the Login/Register fields. */
+function inputClass(hasError: boolean) {
+  return `w-full rounded-xl border-2 bg-white/90 px-3.5 py-2.5 text-sm font-medium text-matcha-950 placeholder:text-matcha-700/40 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200 ${
+    hasError
+      ? "border-red-300"
+      : "border-matcha-200 focus:border-matcha-400"
+  }`;
 }
 
 export function PatientFormModal({
@@ -145,30 +155,31 @@ export function PatientFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-6">
+      {/* Backdrop — deep green veil, not slate-black */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-slate-900/50"
+        className="fixed inset-0 bg-matcha-950/50 backdrop-blur-sm"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="patient-form-title"
-        className="relative z-10 w-full max-w-lg rounded-2xl border border-brand-100 bg-white p-6 shadow-soft"
+        className="relative z-10 w-full max-w-lg rounded-[1.75rem] border border-matcha-200 bg-matcha-50 p-6 shadow-leaf font-sans text-matcha-950"
       >
         <div className="mb-5 flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-matcha-200 text-matcha-800">
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <h2
               id="patient-form-title"
-              className="text-lg font-semibold text-slate-800"
+              className="font-display text-lg font-black tracking-tight text-matcha-950"
             >
               New patient
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-matcha-800/70">
               Use synthetic or anonymized data only during development.
             </p>
           </div>
@@ -176,7 +187,7 @@ export function PatientFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-xl p-2 text-slate-500 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+            className="rounded-xl p-2 text-matcha-700 transition-colors hover:bg-matcha-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -186,7 +197,7 @@ export function PatientFormModal({
           <div>
             <label
               htmlFor="patient-first-name"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-xs font-bold text-matcha-900"
             >
               First name
             </label>
@@ -201,14 +212,12 @@ export function PatientFormModal({
               aria-describedby={
                 errors.firstName ? "patient-first-name-error" : undefined
               }
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
-                errors.firstName ? "border-red-300" : "border-brand-200"
-              }`}
+              className={inputClass(Boolean(errors.firstName))}
             />
             {errors.firstName ? (
               <p
                 id="patient-first-name-error"
-                className="mt-1 text-xs text-red-700"
+                className="mt-1 text-[11px] font-semibold text-red-700"
               >
                 {errors.firstName}
               </p>
@@ -218,7 +227,7 @@ export function PatientFormModal({
           <div>
             <label
               htmlFor="patient-last-name"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-xs font-bold text-matcha-900"
             >
               Last name
             </label>
@@ -232,14 +241,12 @@ export function PatientFormModal({
               aria-describedby={
                 errors.lastName ? "patient-last-name-error" : undefined
               }
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
-                errors.lastName ? "border-red-300" : "border-brand-200"
-              }`}
+              className={inputClass(Boolean(errors.lastName))}
             />
             {errors.lastName ? (
               <p
                 id="patient-last-name-error"
-                className="mt-1 text-xs text-red-700"
+                className="mt-1 text-[11px] font-semibold text-red-700"
               >
                 {errors.lastName}
               </p>
@@ -249,7 +256,7 @@ export function PatientFormModal({
           <div>
             <label
               htmlFor="patient-date-of-birth"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-xs font-bold text-matcha-900"
             >
               Date of birth
             </label>
@@ -265,21 +272,19 @@ export function PatientFormModal({
                   ? "patient-date-of-birth-error"
                   : "patient-date-of-birth-hint"
               }
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${
-                errors.dateOfBirth ? "border-red-300" : "border-brand-200"
-              }`}
+              className={inputClass(Boolean(errors.dateOfBirth))}
             />
             {errors.dateOfBirth ? (
               <p
                 id="patient-date-of-birth-error"
-                className="mt-1 text-xs text-red-700"
+                className="mt-1 text-[11px] font-semibold text-red-700"
               >
                 {errors.dateOfBirth}
               </p>
             ) : (
               <p
                 id="patient-date-of-birth-hint"
-                className="mt-1 text-xs text-slate-500"
+                className="mt-1 text-xs text-matcha-800/70"
               >
                 Optional. Cannot be a future date.
               </p>
@@ -289,7 +294,7 @@ export function PatientFormModal({
           <div>
             <label
               htmlFor="patient-sex"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-xs font-bold text-matcha-900"
             >
               Sex
             </label>
@@ -297,7 +302,7 @@ export function PatientFormModal({
               id="patient-sex"
               value={sex}
               onChange={(e) => setSex(e.target.value as SexValue)}
-              className="w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+              className={inputClass(false)}
             >
               {SEX_OPTIONS.map((option) => (
                 <option key={option.label} value={option.value}>
@@ -305,35 +310,35 @@ export function PatientFormModal({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-slate-500">Optional.</p>
+            <p className="mt-1 text-xs text-matcha-800/70">Optional.</p>
           </div>
 
           {apiError ? (
-            <p
+            <div
               role="alert"
-              className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700"
             >
               {apiError}
-            </p>
+            </div>
           ) : null}
 
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-matcha-300 bg-matcha-50 px-4 py-2.5 text-sm font-bold text-matcha-800 transition-all hover:bg-matcha-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-60"
+              className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-matcha-700 px-5 py-2.5 text-sm font-extrabold text-matcha-50 shadow-leaf transition-all hover:-translate-y-0.5 hover:bg-matcha-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-300 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {saving ? (
                 <span
                   aria-hidden="true"
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-matcha-50 border-t-transparent"
                 />
               ) : null}
               Save patient

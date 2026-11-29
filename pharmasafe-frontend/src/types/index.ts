@@ -81,3 +81,53 @@ export interface Session {
   email: string;
   role: UserRole;
 }
+
+// ---- Safety check (POST /safety/check) ----
+export type InteractionSeverity = "major" | "moderate" | "minor" | "unknown";
+
+export interface CheckedDrug {
+  rxcui: string;
+  name: string;
+}
+
+export interface CheckedMedication {
+  medication_id: number;
+  name: string;
+  match_type: string;
+  needs_review: boolean;
+  drugs: CheckedDrug[];
+}
+
+export interface UnresolvedItem {
+  id: number;
+  name: string;
+  reason: string;
+}
+
+export interface InteractionAlert {
+  severity: InteractionSeverity;
+  drug_a: CheckedDrug;
+  drug_b: CheckedDrug;
+  medication_ids: number[];
+  source: string;
+}
+
+export interface AllergyAlert {
+  allergy_id: number;
+  substance: string;
+  allergy_severity: string;
+  drug: CheckedDrug;
+  medication_ids: number[];
+  needs_review: boolean;
+}
+
+export interface SafetyCheckResult {
+  patient_id: number;
+  checked_at: string;
+  medications: CheckedMedication[];
+  unresolved_medications: UnresolvedItem[];
+  unresolved_allergies: UnresolvedItem[];
+  interactions: InteractionAlert[];
+  allergy_alerts: AllergyAlert[];
+  limitations: string[];
+}

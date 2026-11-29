@@ -10,6 +10,9 @@ import PatientsListPage from "./pages/patients/PatientsListPage";
 import PatientProfilePage from "./pages/patients/PatientProfilePage";
 import NewPrescriptionPage from "./pages/patients/NewPrescriptionPage";
 import MedicationsCatalogPage from "./pages/medications/MedicationsCatalogPage";
+import ReconciliationPage from "./pages/patients/ReconciliationPage";
+import UsersPage from "./pages/admin/UsersPage";
+import AuditLogPage from "./pages/admin/AuditLogPage";
 
 export default function App() {
   return (
@@ -25,6 +28,7 @@ export default function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/patients" element={<PatientsListPage />} />
               <Route path="/patients/:id" element={<PatientProfilePage />} />
+              <Route path="/patients/:id/reconcile" element={<ReconciliationPage />} />
               <Route
                 path="/patients/:id/prescriptions/new"
                 element={<NewPrescriptionPage />}
@@ -33,6 +37,12 @@ export default function App() {
                 path="/medications"
                 element={<MedicationsCatalogPage />}
               />
+
+              {/* administrators only */}
+              <Route element={<ProtectedRoute roles={["administrator"]} />}>
+                <Route path="/admin/users" element={<UsersPage />} />
+                <Route path="/admin/audit" element={<AuditLogPage />} />
+              </Route>
             </Route>
           </Route>
 

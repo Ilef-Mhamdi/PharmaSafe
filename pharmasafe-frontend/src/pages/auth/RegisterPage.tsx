@@ -1,15 +1,11 @@
 // src/pages/auth/RegisterPage.tsx
 import {
   ArrowRight,
-  Check,
   Eye,
   EyeOff,
-  FlaskConical,
   Lock,
   Mail,
-  Settings,
   ShieldCheck,
-  Stethoscope,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -18,24 +14,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { FitToScreen } from "../../components/layout/FitToScreen";
 import { Logo } from "../../components/layout/Logo";
 import { useAuth } from "../../context/AuthContext";
-import type { UserRole } from "../../types";
 import { AuthSidePanel } from "./AuthSidePanel";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
-
-interface RoleOption {
-  value: UserRole;
-  title: string;
-  description: string;
-  icon: LucideIcon;
-}
-
-const roleOptions: RoleOption[] = [
-  { value: "pharmacist", title: "Pharmacist", description: "Review patients and reconcile medications", icon: Stethoscope },
-  { value: "researcher", title: "Researcher", description: "Explore data and evaluation results", icon: FlaskConical },
-  { value: "administrator", title: "Admin", description: "Manage users and audit logs", icon: Settings },
-];
 
 type PasswordStrength = "weak" | "medium" | "strong";
 
@@ -151,7 +133,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("pharmacist");
   const [consent, setConsent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -193,7 +174,7 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register(name.trim(), email.trim(), password, role);
+      await register(name.trim(), email.trim(), password);
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setFormError(
@@ -329,42 +310,9 @@ export function RegisterPage() {
                   </Field>
                 </div>
 
-                {/* role: compact row, description shown as tooltip */}
-                <fieldset>
-                  <legend className="mb-1 text-xs font-bold text-matcha-900">I am a…</legend>
-                  <div className="grid grid-cols-3 gap-2">
-                    {roleOptions.map(({ value, title, description, icon: Icon }) => {
-                      const selected = role === value;
-                      return (
-                        <label
-                          key={value}
-                          title={description}
-                          className={`relative flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-2 py-2 text-sm font-bold transition-all focus-within:ring-4 focus-within:ring-matcha-200 ${
-                            selected
-                              ? "border-matcha-500 bg-matcha-100 text-matcha-950 shadow-soft"
-                              : "border-matcha-200 bg-white/80 text-matcha-800 hover:border-matcha-300"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="role"
-                            value={value}
-                            checked={selected}
-                            onChange={() => setRole(value)}
-                            className="sr-only"
-                          />
-                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{title}</span>
-                          {selected ? (
-                            <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-matcha-600 text-white">
-                              <Check className="h-2.5 w-2.5" aria-hidden="true" />
-                            </span>
-                          ) : null}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </fieldset>
+                <p className="rounded-xl border border-matcha-200 bg-matcha-100/60 px-3 py-2 text-xs leading-5 text-matcha-900/80">
+                  New accounts start as <strong>Pharmacist</strong>. An administrator can change your role later.
+                </p>
 
                 {/* consent */}
                 <div>

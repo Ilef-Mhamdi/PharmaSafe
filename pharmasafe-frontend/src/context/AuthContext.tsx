@@ -1,6 +1,9 @@
-// TEMPORARY STAND-IN: This auth context is a local mock until the backend exposes real authentication endpoints.
-// All persistence and credential checks are isolated here so pages remain unchanged when JWT calls replace this module.
+// src/context/AuthContext.tsx
+// Real authentication against the PharmaSafe API (JWT).
+// The public interface (useAuth, session, login, register, logout) is unchanged,
+// so the pages do not need to change.
 
+import axios from "axios";
 import {
   createContext,
   useCallback,
@@ -10,11 +13,24 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { apiClient } from "../api/client";
+import { getToken, setToken, UNAUTHORIZED_EVENT } from "../api/token";
 import type { Session, UserRole } from "../types";
 
 const STORAGE_KEY = "pharmasafe_session";
-const LOGIN_LATENCY_MS = 600;
-const MIN_PASSWORD_LENGTH = 6;
+
+interface ApiUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: UserRole;
+}
+
+interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  user: ApiUser;
+}
 
 interface AuthContextValue {
   session: Session | null;
@@ -22,16 +38,21 @@ interface AuthContextValue {
   register: (
     name: string,
     email: string,
-    password: string,
-    role: UserRole
+    password: string
   ) => Promise<Session>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function toSession(user: ApiUser): Session {
+  return { name: user.full_name, email: user.email, role: user.role };
+}
+
 function readStoredSession(): Session | null {
   if (typeof window === "undefined") return null;
+  // A session without a token is a leftover from the old mock login: ignore it.
+  if (!getToken()) return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -66,21 +87,20 @@ function writeStoredSession(session: Session | null): void {
   }
 }
 
-function deriveNameFromEmail(email: string): string {
-  const prefix = email.split("@")[0] ?? "";
-  const cleaned = prefix.replace(/[._-]+/g, " ").trim();
-  if (!cleaned) return "Pharmacist";
-  return cleaned
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
+/** Turns an API / network error into a message the user can read. */
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError<{ detail?: unknown }>(err)) {
+    if (!err.response) {
+      return "Cannot reach the server. Is the backend running?";
+    }
+    const detail = err.response.data?.detail;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      const first = detail[0] as { msg?: string } | undefined;
+      if (first?.msg) return first.msg;
+    }
+  }
+  return fallback;
 }
 
 interface AuthProviderProps {
@@ -96,27 +116,40 @@ export function AuthProvider({ children }: AuthProviderProps) {
     writeStoredSession(session);
   }, [session]);
 
+  // If the API says the token is invalid or expired, drop the session.
+  useEffect(() => {
+    const handleUnauthorized = () => setSession(null);
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, []);
+
+  // On first load, confirm the stored token is still valid and refresh the user's details.
+  useEffect(() => {
+    if (!getToken()) return;
+    apiClient
+      .get<ApiUser>("/auth/me")
+      .then((res) => setSession(toSession(res.data)))
+      .catch(() => {
+        // 401 is handled by the client (logs out); a network error keeps the session.
+      });
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string): Promise<Session> => {
-      const trimmedEmail = email.trim();
-      const trimmedPassword = password.trim();
-
-      await delay(LOGIN_LATENCY_MS);
-
-      if (!trimmedEmail || !trimmedPassword) {
-        throw new Error("Invalid credentials");
+      try {
+        const res = await apiClient.post<TokenResponse>("/auth/login", {
+          email: email.trim(),
+          password,
+        });
+        setToken(res.data.access_token);
+        const next = toSession(res.data.user);
+        setSession(next);
+        return next;
+      } catch (err) {
+        throw new Error(
+          getErrorMessage(err, "We could not complete sign-in. Please try again.")
+        );
       }
-      if (trimmedPassword.length < MIN_PASSWORD_LENGTH) {
-        throw new Error("Invalid credentials");
-      }
-
-      const next: Session = {
-        name: deriveNameFromEmail(trimmedEmail),
-        email: trimmedEmail,
-        role: "pharmacist",
-      };
-      setSession(next);
-      return next;
     },
     []
   );
@@ -125,31 +158,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     async (
       name: string,
       email: string,
-      password: string,
-      role: UserRole
+      password: string
     ): Promise<Session> => {
-      const trimmedName = name.trim();
-      const trimmedEmail = email.trim();
-      const trimmedPassword = password.trim();
-
-      await delay(LOGIN_LATENCY_MS);
-
-      if (!trimmedName || !trimmedEmail || !trimmedPassword) {
-        throw new Error("Invalid credentials");
+      try {
+        const res = await apiClient.post<TokenResponse>("/auth/register", {
+          full_name: name.trim(),
+          email: email.trim(),
+          password,
+        });
+        setToken(res.data.access_token);
+        const next = toSession(res.data.user);
+        setSession(next);
+        return next;
+      } catch (err) {
+        throw new Error(
+          getErrorMessage(err, "We could not create the account. Please try again.")
+        );
       }
-
-      const next: Session = {
-        name: trimmedName,
-        email: trimmedEmail,
-        role,
-      };
-      setSession(next);
-      return next;
     },
     []
   );
 
   const logout = useCallback(() => {
+    setToken(null);
     setSession(null);
   }, []);
 

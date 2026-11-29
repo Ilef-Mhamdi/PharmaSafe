@@ -1,3 +1,4 @@
+// src/components/ui/Button.tsx
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -8,10 +9,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<NonNullable<ButtonProps["variant"]>, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300",
-  secondary: "border border-brand-200 bg-white text-brand-700 hover:bg-brand-50 disabled:text-brand-300",
-  ghost: "text-brand-700 hover:bg-brand-50 disabled:text-brand-300",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
+  primary:
+    "bg-matcha-700 text-matcha-50 shadow-leaf hover:bg-matcha-800 hover:-translate-y-0.5 disabled:bg-matcha-300 disabled:text-matcha-50 disabled:shadow-none disabled:hover:translate-y-0",
+  secondary:
+    "border-2 border-matcha-300 bg-matcha-50 text-matcha-800 hover:bg-matcha-100 hover:border-matcha-400 disabled:border-matcha-200 disabled:bg-matcha-50 disabled:text-matcha-400",
+  ghost:
+    "text-matcha-700 hover:bg-matcha-100 disabled:text-matcha-400 disabled:hover:bg-transparent",
+  danger:
+    "bg-red-600 text-white shadow-soft hover:bg-red-700 hover:-translate-y-0.5 disabled:bg-red-300 disabled:shadow-none disabled:hover:translate-y-0",
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps["size"]>, string> = {
@@ -35,7 +40,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-bold transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-matcha-200 disabled:cursor-not-allowed",
         variantClasses[variant],
         sizeClasses[size],
         className,
@@ -44,7 +49,12 @@ export function Button({
         .join(" ")}
       {...props}
     >
-      {loading ? <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Loading" /> : null}
+      {loading ? (
+        <span
+          className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-label="Loading"
+        />
+      ) : null}
       {children}
     </button>
   );
