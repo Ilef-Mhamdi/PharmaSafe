@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useCanWrite } from "../../hooks/useCanWrite";
 import { apiClient } from "../../api/client";
 import { listPatients } from "../../api/patients";
 import { listMedications } from "../../api/medications";
@@ -110,6 +111,7 @@ function isWithinLastDays(iso: string, days: number): boolean {
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const canWrite = useCanWrite();
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -216,10 +218,12 @@ export function DashboardPage() {
           </h1>
           <p className="mt-1 text-sm text-matcha-900/70">{today}</p>
         </div>
+        {canWrite && (
         <Button onClick={() => setModalOpen(true)}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           New patient
         </Button>
+        )}
       </div>
 
       {state === "loading" ? (
