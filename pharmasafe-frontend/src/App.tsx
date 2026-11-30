@@ -29,10 +29,13 @@ export default function App() {
               <Route path="/patients" element={<PatientsListPage />} />
               <Route path="/patients/:id" element={<PatientProfilePage />} />
               <Route path="/patients/:id/reconcile" element={<ReconciliationPage />} />
-              <Route
-                path="/patients/:id/prescriptions/new"
-                element={<NewPrescriptionPage />}
-              />
+              {/* writers only: researchers are read-only */}
+              <Route element={<ProtectedRoute roles={["administrator", "pharmacist"]} />}>
+                <Route
+                  path="/patients/:id/prescriptions/new"
+                  element={<NewPrescriptionPage />}
+                />
+              </Route>
               <Route
                 path="/medications"
                 element={<MedicationsCatalogPage />}
