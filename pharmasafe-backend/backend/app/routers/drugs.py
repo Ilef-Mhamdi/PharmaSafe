@@ -25,10 +25,10 @@ def normalize(payload: NormalizeRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[DrugRead])
-def search_known_drugs(q: str = "", limit: int = 20, db: Session = Depends(get_db)):
+def search_known_drugs(q: str = "", skip: int = 0, limit: int = 20, db: Session = Depends(get_db)):
     """Search drugs already known locally (by name or any synonym). No call to RxNav."""
     query = db.query(Drug)
     if q.strip():
         like = f"%{q.strip().lower()}%"
         query = query.filter(Drug.synonyms.any(DrugSynonym.term.like(like)))
-    return query.order_by(Drug.name).limit(min(limit, 100)).all()
+    return query.order_by(Drug.name, Drug.id).offset(max(skip, 0)).limit(min(limit, 100)).all()
