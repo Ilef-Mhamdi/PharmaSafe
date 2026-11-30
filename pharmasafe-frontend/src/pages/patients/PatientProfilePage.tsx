@@ -18,6 +18,7 @@ import { listMedications } from "../../api/medications";
 import { getPatient } from "../../api/patients";
 import { listPrescriptions } from "../../api/prescriptions";
 import { SafetyPanel } from "../../components/safety/SafetyPanel";
+import { useCanWrite } from "../../hooks/useCanWrite";
 import type {
   Allergy,
   AllergySeverity,
@@ -89,6 +90,7 @@ function Empty({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
 export default function PatientProfilePage() {
   const { id } = useParams();
   const patientId = Number(id);
+  const canWrite = useCanWrite();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "overview";
@@ -249,12 +251,14 @@ export default function PatientProfilePage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            {canWrite && (
             <Link
               to={`/patients/${patient.id}/prescriptions/new`}
               className="inline-flex h-10 items-center gap-2 rounded-2xl bg-matcha-700 px-4 text-sm font-extrabold text-white shadow-leaf hover:bg-matcha-800"
             >
               <Plus className="h-4 w-4" aria-hidden="true" /> New prescription
             </Link>
+            )}
             <Link
               to={`/patients/${patient.id}/reconcile`}
               className="inline-flex h-10 items-center gap-2 rounded-2xl border-2 border-matcha-200 px-4 text-sm font-bold text-matcha-900 hover:bg-matcha-50"
@@ -325,12 +329,14 @@ export default function PatientProfilePage() {
                 View and manage this patient’s prescriptions.
               </p>
             </div>
+            {canWrite && (
             <Link
               to={`/patients/${patient.id}/prescriptions/new`}
               className="inline-flex items-center gap-2 rounded-xl bg-matcha-600 px-4 py-2 text-sm font-medium text-white hover:bg-matcha-700"
             >
               <Plus size={16} /> New prescription
             </Link>
+            )}
           </div>
           {sortedPrescriptions.length === 0 ? (
             <Empty icon={ClipboardList} text="No prescriptions yet for this patient." />
