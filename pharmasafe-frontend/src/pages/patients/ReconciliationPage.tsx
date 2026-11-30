@@ -344,6 +344,33 @@ export default function ReconciliationPage() {
             </span>
           </div>
 
+          {(result.duplicates ?? []).length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <h2 className="flex items-center gap-2 font-display text-xl text-amber-900">
+                <AlertCircle size={18} /> Possible duplicate therapy
+              </h2>
+              <ul className="space-y-3 text-sm text-amber-900">
+                {(result.duplicates ?? []).map((d, i) => (
+                  <li key={`${d.list}-${d.drug.rxcui}-${i}`}>
+                    <p className="font-medium capitalize">
+                      {d.drug.name}{" "}
+                      <span className="text-xs font-normal normal-case text-amber-800">
+                        ({d.list === "A" ? result.label_a : result.label_b})
+                      </span>
+                    </p>
+                    <ul className="list-disc pl-5">
+                      {d.lines.map((l, j) => (
+                        <li key={j}>{l}</li>
+                      ))}
+                    </ul>
+                    {d.note && <p className="mt-1 text-xs">{d.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+
           {result.items.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-matcha-300 p-6 text-center text-matcha-700">
               No identifiable medications to compare.
