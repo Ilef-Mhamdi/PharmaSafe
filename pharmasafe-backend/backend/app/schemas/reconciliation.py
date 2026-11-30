@@ -35,11 +35,21 @@ class ReconcileUnresolved(BaseModel):
     reason: str
 
 
+class ReconcileDuplicate(BaseModel):
+    # Two or more lines of the SAME list that map to the same active ingredient.
+    list: Literal["A", "B"]
+    drug: CheckedDrug
+    lines: list[str]
+    needs_review: bool = False  # at least one of the names was only an approximate match
+    note: Optional[str] = None
+
+
 class ReconcileResult(BaseModel):
     label_a: str
     label_b: str
     items: list[ReconcileItem]
     unresolved: list[ReconcileUnresolved]
+    duplicates: list[ReconcileDuplicate] = []
     interactions_in_b: list[InteractionAlert]
     summary: dict[str, int]
     limitations: list[str]
