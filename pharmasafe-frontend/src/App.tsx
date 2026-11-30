@@ -9,7 +9,7 @@ import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import PatientsListPage from "./pages/patients/PatientsListPage";
 import PatientProfilePage from "./pages/patients/PatientProfilePage";
 import NewPrescriptionPage from "./pages/patients/NewPrescriptionPage";
-import MedicationsCatalogPage from "./pages/medications/MedicationsCatalogPage";
+import { MedicationsCatalogPage } from "./components/medications/MedicationsCatalogPage";
 import ReconciliationPage from "./pages/patients/ReconciliationPage";
 import UsersPage from "./pages/admin/UsersPage";
 import AuditLogPage from "./pages/admin/AuditLogPage";
