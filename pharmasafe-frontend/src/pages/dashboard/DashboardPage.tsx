@@ -406,6 +406,7 @@ export function DashboardPage() {
               Quick actions
             </h2>
             <div className="grid gap-4 sm:grid-cols-3">
+              {canWrite && (
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
@@ -427,6 +428,7 @@ export function DashboardPage() {
                   aria-hidden="true"
                 />
               </button>
+              )}
 
               <button
                 type="button"

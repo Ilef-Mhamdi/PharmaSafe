@@ -1,6 +1,7 @@
 import { AlertCircle, Loader2, Plus, Search, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useCanWrite } from "../../hooks/useCanWrite";
 import { apiClient } from "../../api/client";
 import type { Patient } from "../../types";
 
@@ -13,6 +14,7 @@ function errMsg(e: unknown): string {
 
 export default function PatientsListPage() {
   const navigate = useNavigate();
+  const canWrite = useCanWrite();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +84,8 @@ export default function PatientsListPage() {
           <h1 className="font-display text-3xl text-matcha-900">Patients</h1>
           <p className="text-sm text-matcha-700">{patients.length} patient(s) on record</p>
         </div>
+
+        {canWrite && (
         <button
           onClick={() => setShowForm((v) => !v)}
           className="inline-flex items-center gap-2 rounded-xl bg-matcha-600 px-4 py-2 text-sm font-medium text-white shadow-soft hover:bg-matcha-700"
@@ -89,6 +93,7 @@ export default function PatientsListPage() {
           {showForm ? <X size={16} /> : <Plus size={16} />}
           {showForm ? "Cancel" : "Add patient"}
         </button>
+        )}
       </div>
 
       {showForm && (
@@ -157,7 +162,11 @@ export default function PatientsListPage() {
         </div>
       ) : filtered.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-matcha-300 p-8 text-center text-matcha-700">
-          {patients.length === 0 ? "No patients yet. Click “Add patient”." : "No patient matches your search."}
+          {patients.length === 0
+            ? canWrite
+              ? "No patients yet. Click “Add patient”."
+              : "No patients yet."
+            : "No patient matches your search."}
         </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
