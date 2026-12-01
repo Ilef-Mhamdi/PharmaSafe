@@ -9,6 +9,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { ReferenceDrugsTab } from "../../components/medications/ReferenceDrugsTab";
 import type { Medication } from "../../types";
 
 type LoadState = "loading" | "ready" | "error";
@@ -39,7 +40,7 @@ function formatDate(value: string | null | undefined): string {
   });
 }
 
-export function MedicationsCatalogPage() {
+function ClinicalMedicationsView() {
   const [medications, setMedications] = useState<Medication[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [searchInput, setSearchInput] = useState("");
@@ -358,6 +359,34 @@ export function MedicationsCatalogPage() {
         onClose={() => setModalOpen(false)}
         onSaved={handleSaved}
       />
+    </div>
+  );
+}
+
+export function MedicationsCatalogPage() {
+  const [tab, setTab] = useState<"clinical" | "reference">("clinical");
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap gap-2" role="tablist">
+        <Button
+          role="tab"
+          aria-selected={tab === "clinical"}
+          variant={tab === "clinical" ? "primary" : "secondary"}
+          onClick={() => setTab("clinical")}
+        >
+          Clinical records
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={tab === "reference"}
+          variant={tab === "reference" ? "primary" : "secondary"}
+          onClick={() => setTab("reference")}
+        >
+          Reference drugs (RxNorm)
+        </Button>
+      </div>
+      {tab === "clinical" ? <ClinicalMedicationsView /> : <ReferenceDrugsTab />}
     </div>
   );
 }
