@@ -14,3 +14,6 @@ app/services/*.bak
 # dataset-derived files: do not commit until the Mendeley licence is confirmed
 eval/bilingual_manifest.jsonl
 eval/bilingual_sample40.jsonl
+
+# raw Synthea download (public domain, but large; only the import script is versioned)
+data/synthea/
