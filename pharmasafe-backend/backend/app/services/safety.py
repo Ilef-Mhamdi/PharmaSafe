@@ -29,7 +29,11 @@ LIMITATIONS = [
     "Allergy checks match the same ingredient only; cross-reactions between drug classes (e.g. penicillins) are not covered yet.",
     "Drugs that could not be identified are listed separately and were NOT checked.",
 ]
-
+NON_DRUG_ALLERGENS = {
+    "animal dander", "grass pollen", "mold", "house dust mite", "tree pollen",
+    "bee venom", "latex", "peanut", "shellfish", "soya bean", "fish",
+    "tree nut", "eggs (edible)",
+}
 
 def _active_medication_ids(db: Session, patient_id: int) -> list[int]:
     """
@@ -64,8 +68,15 @@ def _active_medication_ids(db: Session, patient_id: int) -> list[int]:
 _STRENGTH = re.compile(r"\s*\b\d+([.,]\d+)?\s*(mg|mcg|µg|g|ml|iu|ui|%)(?![a-z]).*$", re.IGNORECASE)
 
 
+_LEADING_QTY = re.compile(
+    r"^\s*(?:NDA\d+\s+)?(?:\d+(?:[.,]\d+)?\s*(?:ml|actuat|hr|mg|mcg|g|unt|iu)\b\s*)+",
+    re.IGNORECASE,
+)
+
+
 def clean_drug_text(text: str) -> str:
-    return _STRENGTH.sub("", text or "").strip()
+    text = _LEADING_QTY.sub("", text or "")
+    return _STRENGTH.sub("", text).strip()
 
 
 def _resolve(db: Session, text: str) -> tuple[str, list[Drug]]:
@@ -157,6 +168,9 @@ def check_patient(db: Session, patient_id: int) -> SafetyCheckResult:
     allergy_alerts: list[AllergyAlert] = []
     unresolved_allergies: list[UnresolvedItem] = []
     for allergy in db.query(Allergy).filter(Allergy.patient_id == patient_id).all():
+        if allergy.substance.strip().lower() in NON_DRUG_ALLERGENS:
+            unresolved_allergies.append(UnresolvedItem(id=allergy.id, name=allergy.substance, reason="not_a_drug"))
+            continue
         match_type, drugs = _resolve(db, allergy.substance)
         if not drugs:
             unresolved_allergies.append(UnresolvedItem(id=allergy.id, name=allergy.substance, reason=match_type))
