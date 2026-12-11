@@ -1,7 +1,7 @@
 // src/pages/auth/LoginPage.tsx
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { FitToScreen } from "../../components/layout/FitToScreen";
 import { Logo } from "../../components/layout/Logo";
 import { useAuth } from "../../context/AuthContext";
@@ -183,15 +183,7 @@ export function LoginPage() {
                 </button>
               </form>
 
-              <p className="mt-4 text-center text-sm text-matcha-900/75">
-                No account?{" "}
-                <Link
-                  to="/register"
-                  className="font-extrabold text-matcha-700 underline-offset-4 hover:underline"
-                >
-                  Create one
-                </Link>
-              </p>
+
             </div>
 
             <p className="mt-5 text-center text-xs text-matcha-900/60">

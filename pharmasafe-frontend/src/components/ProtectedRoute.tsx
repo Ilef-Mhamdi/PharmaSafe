@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import type { UserRole } from "../types";
 
 interface ProtectedRouteProps {
-  /** If given, only these roles may enter; everyone else is sent back to the dashboard. */
+  /** If given, only these roles may enter; everyone else is sent to their own home page. */
   roles?: UserRole[];
 }
 
@@ -15,7 +15,7 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
   }
 
   if (roles && !roles.includes(session.role)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={session.role === "researcher" ? "/research" : "/dashboard"} replace />;
   }
 
   return <Outlet />;

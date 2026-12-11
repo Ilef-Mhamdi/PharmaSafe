@@ -1,5 +1,6 @@
 // src/components/layout/Sidebar.tsx
 import {
+  FlaskConical,
   LayoutDashboard,
   Pill,
   ScrollText,
@@ -29,13 +30,13 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/patients", label: "Patients", icon: Users },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["administrator", "pharmacist"] },
+  { to: "/patients", label: "Patients", icon: Users, roles: ["administrator", "pharmacist"] },
   { to: "/medications", label: "Medications", icon: Pill },
+  { to: "/research", label: "Research", icon: FlaskConical, roles: ["researcher", "administrator"] },
   { to: "/admin/users", label: "Users", icon: UserCog, roles: ["administrator"] },
   { to: "/admin/audit", label: "Audit log", icon: ScrollText, roles: ["administrator"] },
 ];
-
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation();
   const { session } = useAuth();

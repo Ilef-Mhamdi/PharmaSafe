@@ -11,6 +11,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ReferenceDrugsTab } from "../../components/medications/ReferenceDrugsTab";
 import type { Medication } from "../../types";
+import { useAuth } from "../../context/AuthContext";
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -48,6 +49,8 @@ function ClinicalMedicationsView() {
   const [limit, setLimit] = useState(PAGE_INCREMENT);
   const [loadingMore, setLoadingMore] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const { session } = useAuth();
+  const canWrite = session?.role !== "researcher";
 
   const load = useCallback(
     async (nextLimit: number, query: string) => {
@@ -109,10 +112,12 @@ function ClinicalMedicationsView() {
         title="Medications"
         description="Local drug catalog"
         action={
-          <Button onClick={() => setModalOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add medication
-          </Button>
+          canWrite ? (
+            <Button onClick={() => setModalOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add medication
+            </Button>
+          ) : undefined
         }
       />
 

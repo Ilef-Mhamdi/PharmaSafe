@@ -13,6 +13,7 @@ import { MedicationsCatalogPage } from "./components/medications/MedicationsCata
 import ReconciliationPage from "./pages/patients/ReconciliationPage";
 import UsersPage from "./pages/admin/UsersPage";
 import AuditLogPage from "./pages/admin/AuditLogPage";
+import ResearchPage from "./pages/research/ResearchPage";
 
 export default function App() {
   return (
@@ -21,25 +22,26 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
+          {/* Only the very first account can self-register (becomes administrator). */}
           <Route path="/register" element={<RegisterPage />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/patients" element={<PatientsListPage />} />
-              <Route path="/patients/:id" element={<PatientProfilePage />} />
-              <Route path="/patients/:id/reconcile" element={<ReconciliationPage />} />
-              {/* writers only: researchers are read-only */}
+              <Route path="/medications" element={<MedicationsCatalogPage />} />
+
+              {/* pharmacists and administrators only: patient data */}
               <Route element={<ProtectedRoute roles={["administrator", "pharmacist"]} />}>
-                <Route
-                  path="/patients/:id/prescriptions/new"
-                  element={<NewPrescriptionPage />}
-                />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/patients" element={<PatientsListPage />} />
+                <Route path="/patients/:id" element={<PatientProfilePage />} />
+                <Route path="/patients/:id/reconcile" element={<ReconciliationPage />} />
+                <Route path="/patients/:id/prescriptions/new" element={<NewPrescriptionPage />} />
               </Route>
-              <Route
-                path="/medications"
-                element={<MedicationsCatalogPage />}
-              />
+
+              {/* researchers and administrators */}
+              <Route element={<ProtectedRoute roles={["researcher", "administrator"]} />}>
+                <Route path="/research" element={<ResearchPage />} />
+              </Route>
 
               {/* administrators only */}
               <Route element={<ProtectedRoute roles={["administrator"]} />}>

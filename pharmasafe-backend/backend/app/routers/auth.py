@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import write_audit
-from app.core.deps import get_current_user
+from fastapi.security import HTTPAuthorizationCredentials
+from app.core.deps import bearer_scheme, get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db
 from app.models.user import User
@@ -12,14 +13,24 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
+def register(
+    payload: UserCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+):
     email = payload.email.lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
 
-    # Public sign-up can NEVER choose a role. The very first account (empty database) becomes the administrator
-    # so the system can be bootstrapped; everyone after that is a pharmacist until an administrator changes it.
+    # Only the very first account (empty database) may self-register: it becomes the administrator (bootstrap).
+    # After that, accounts are created by an administrator only; the role is never chosen by the caller here.
     is_first_user = db.query(User).count() == 0
+    if not is_first_user:
+        caller = get_current_user(credentials, db)  # 401 if not logged in
+        if caller.role != "administrator":
+            raise HTTPException(status_code=403, detail="Only an administrator can create accounts.")
+        
     user = User(
         full_name=payload.full_name.strip(),
         email=email,
