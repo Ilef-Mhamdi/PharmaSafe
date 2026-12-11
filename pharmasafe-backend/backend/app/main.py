@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.audit import audit_middleware
 from app.core.deps import get_current_user, no_writes_for_researchers, require_roles
-from app.routers import allergies, auth, audit, brands, drugs, extraction, medication_events, medications, patients, prescriptions, reconciliation, safety, users
+from app.routers import allergies, auth, audit, brands, drugs, extraction, medication_events, medications, patients, prescriptions, reconciliation, safety, users, research
 
 app = FastAPI(
     title="PharmaSafe API",
@@ -30,6 +30,7 @@ app.middleware("http")(audit_middleware)
 protected = [Depends(no_writes_for_researchers)]
 # Patient-level data (identifiable records): researchers get no access at all, only pharmacists and administrators.
 patient_data = [Depends(require_roles("administrator", "pharmacist"))]
+research_access = [Depends(require_roles("researcher", "administrator"))]
 admin_only = [Depends(require_roles("administrator"))]
 
 app.include_router(auth.router)
@@ -45,6 +46,7 @@ app.include_router(reconciliation.router, dependencies=patient_data)
 app.include_router(safety.router, dependencies=patient_data)
 app.include_router(users.router, dependencies=admin_only)
 app.include_router(audit.router, dependencies=admin_only)
+app.include_router(research.router, dependencies=research_access)
 
 
 @app.get("/health", tags=["health"])

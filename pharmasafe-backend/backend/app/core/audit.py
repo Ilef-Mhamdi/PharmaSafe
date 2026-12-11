@@ -8,7 +8,7 @@ from app.models.audit_log import AuditLog
 # Not worth logging: health checks, docs, CORS preflight.
 _SKIP_PREFIXES = ("/health", "/docs", "/openapi.json", "/redoc")
 # Reads that are still logged because they expose patient data.
-_AUDITED_READ_PREFIXES = ("/patients", "/prescriptions", "/medications", "/allergies", "/medication-events", "/reconciliation", "/audit", "/users")
+_AUDITED_READ_PREFIXES = ("/patients", "/prescriptions", "/medications", "/allergies", "/medication-events", "/reconciliation", "/audit", "/users", "/research")
 
 
 def write_audit(action: str, *, user_id=None, role=None, path=None, status_code=None, ip=None) -> None:
