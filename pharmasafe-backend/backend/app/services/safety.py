@@ -28,6 +28,7 @@ LIMITATIONS = [
     "Interactions come from the DDInter dataset (drug pairs only); doses, patient conditions, age and kidney/liver function are not considered.",
     "Allergy checks match the same ingredient only; cross-reactions between drug classes (e.g. penicillins) are not covered yet.",
     "Drugs that could not be identified are listed separately and were NOT checked.",
+    "Combination products written with ' / ' are split and each ingredient is checked; if one part could not be identified, the line is marked for review.",
 ]
 NON_DRUG_ALLERGENS = {
     "animal dander", "grass pollen", "mold", "house dust mite", "tree pollen",
@@ -73,20 +74,57 @@ _LEADING_QTY = re.compile(
     re.IGNORECASE,
 )
 
+# Combination drugs are written "Ingredient A 325 MG / Ingredient B 5 MG". Only a slash with spaces
+# on both sides separates ingredients: "150 MG/ML" (no spaces) is a concentration and stays whole.
+_COMBO_SPLIT = re.compile(r"\s+/\s+")
+
 
 def clean_drug_text(text: str) -> str:
+    """Cleans ONE drug name. For a combination, only the first ingredient is kept (see split_drug_text)."""
     text = _LEADING_QTY.sub("", text or "")
     return _STRENGTH.sub("", text).strip()
 
 
+def split_drug_text(text: str) -> list[str]:
+    """
+    'Acetaminophen 325 MG / Oxycodone Hydrochloride 10 MG Oral Tablet'
+    -> ['Acetaminophen', 'Oxycodone Hydrochloride']. A single drug gives a list of one name.
+    """
+    cleaned = [clean_drug_text(part) for part in _COMBO_SPLIT.split(text or "")]
+    return [name for name in cleaned if len(name) >= 2]
+
+
 def _resolve(db: Session, text: str) -> tuple[str, list[Drug]]:
-    text = clean_drug_text(text)
-    if len(text) < 2:
+    """
+    Resolves a line of text to ingredient drugs, one lookup per ingredient of a combination.
+    Returns (match_type, drugs). match_type is "partial" when some ingredients were identified and
+    others were not: the line must then be reviewed, it is never silently reduced.
+    """
+    parts = split_drug_text(text)
+    if not parts:
         return "empty", []
-    try:
-        return normalize_term(db, text)
-    except rxnav.RxNavError:
-        return "unavailable", []
+
+    drugs: list[Drug] = []
+    types: set[str] = set()
+    first_failure: str | None = None
+    for part in parts:
+        try:
+            match_type, found = normalize_term(db, part)
+        except rxnav.RxNavError:
+            match_type, found = "unavailable", []
+        if not found:
+            first_failure = first_failure or match_type
+            continue
+        types.add(match_type)
+        for drug in found:
+            if all(drug.id != known.id for known in drugs):
+                drugs.append(drug)
+
+    if not drugs:
+        return first_failure or "none", []
+    if first_failure:
+        return "partial", drugs
+    return (types.pop() if len(types) == 1 else "approximate"), drugs
 
 
 def _as_checked(drug: Drug) -> CheckedDrug:
@@ -108,7 +146,9 @@ def check_patient(db: Session, patient_id: int) -> SafetyCheckResult:
     for med in medications:
         drugs: list[Drug] = []
         match_type = "exact"
-        if med.rxnorm_code:  # already normalized by someone/something earlier: trust it
+        # A stored code holds ONE ingredient: never trust it for a combination written with " / ".
+        is_combination = len(split_drug_text(med.name)) > 1
+        if med.rxnorm_code and not is_combination:  # already normalized earlier: trust it
             known = db.query(Drug).filter(Drug.rxcui == med.rxnorm_code).first()
             if known:
                 drugs = [known]
