@@ -1,8 +1,7 @@
 import { AlertCircle, ImageUp, Loader2 } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { extractFromImage } from "../../api/extraction";
-import type { ExtractionConfidence, ImageExtractResult } from "../../types/extraction";
-
+import type { ExtractedMedication, ExtractionConfidence, ImageExtractResult } from "../../types/extraction";
 const MAX_BYTES = 8 * 1024 * 1024; // same limit as the backend
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
 
@@ -21,10 +20,11 @@ function errMsg(e: unknown): string {
 
 interface Props {
   labelB: string;
-  onAddLines: (lines: string[]) => void;
+  onAddLines?: (lines: string[]) => void;
+  onAddMedications?: (meds: ExtractedMedication[]) => void;
 }
 
-export default function PhotoExtractPanel({ labelB, onAddLines }: Props) {
+export default function PhotoExtractPanel({ labelB, onAddLines, onAddMedications }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -100,9 +100,10 @@ export default function PhotoExtractPanel({ labelB, onAddLines }: Props) {
 
   function onAdd() {
     if (!result) return;
-    const lines = result.medications.filter((_, i) => picked.has(i)).map((m) => m.line);
-    if (lines.length === 0) return;
-    onAddLines(lines);
+    const chosen = result.medications.filter((_, i) => picked.has(i));
+    if (chosen.length === 0) return;
+    onAddLines?.(chosen.map((m) => m.line));
+    onAddMedications?.(chosen);
     setFile(null);
     resetResult();
   }

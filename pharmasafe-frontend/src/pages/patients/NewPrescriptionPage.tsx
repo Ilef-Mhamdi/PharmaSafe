@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiClient } from "../../api/client";
 import type { Patient } from "../../types";
+import PhotoExtractPanel from "../../components/extraction/PhotoExtractPanel";
+import type { ExtractedMedication } from "../../types/extraction";
 
 interface DrugRead {
   id: number;
@@ -24,7 +26,13 @@ interface Row {
   frequency: string;
   duration: string;
   route: string;
+  fromAi?: boolean;
+  sourceText?: string;
+  confidence?: number;
+  aiLevel?: "high" | "medium" | "low";
+  orig?: { name: string; strength: string; dose: string; frequency: string; duration: string; route: string };
   check?: NormalizeResult;
+  
   checking?: boolean;
   checkError?: string;
 }
@@ -39,6 +47,13 @@ const emptyRow = (): Row => ({
   duration: "",
   route: "",
 });
+
+
+// Ordinal buckets, NOT measured probabilities (documented limit).
+const CONFIDENCE_VALUE = { high: 0.9, medium: 0.6, low: 0.3 } as const;
+
+const FIELDS = ["name", "strength", "dose", "frequency", "duration", "route"] as const;
+const isEdited = (r: Row) => !!r.orig && FIELDS.some((f) => r[f].trim() !== r.orig![f].trim());
 
 function errMsg(e: unknown): string {
   const d = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
@@ -60,7 +75,7 @@ export default function NewPrescriptionPage() {
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  const [verified, setVerified] = useState(false);
   useEffect(() => {
     apiClient
       .get<Patient>(`/patients/${patientId}`)
@@ -91,6 +106,10 @@ export default function NewPrescriptionPage() {
       setError("Add at least one medication.");
       return;
     }
+    if (filled.some((r) => r.fromAi) && !verified) {
+      setError("Please confirm that you checked the AI-extracted lines against the original.");
+      return;
+    }
     setSaving(true);
     try {
       const presc = await apiClient.post<{ id: number }>("/prescriptions/", {
@@ -98,13 +117,13 @@ export default function NewPrescriptionPage() {
         prescriber_name: nn(prescriber),
         issued_date: issued || null,
         status: "confirmed",
-        source: "manual_entry",
+        source: filled.some((r) => r.fromAi) ? "ocr_extraction" : "manual_entry",
       });
       for (const r of filled) {
         const med = await apiClient.post<{ id: number }>("/medications/", {
           name: r.name.trim(),
           strength: nn(r.strength),
-          source: "manual_entry",
+          source: r.fromAi ? "ocr_extraction" : "manual_entry",
         });
         await apiClient.post(`/prescriptions/${presc.data.id}/items`, {
           medication_id: med.data.id,
@@ -112,7 +131,11 @@ export default function NewPrescriptionPage() {
           frequency: nn(r.frequency),
           duration: nn(r.duration),
           route: nn(r.route),
-          raw_text: [r.name, r.strength, r.dose, r.frequency].filter((x) => x.trim()).join(" "),
+          raw_text:
+            r.fromAi && r.sourceText
+              ? r.sourceText
+              : [r.name, r.strength, r.dose, r.frequency].filter((x) => x.trim()).join(" "),
+          confidence: r.fromAi ? (r.confidence ?? null) : null,
         });
       }
       navigate(`/patients/${patientId}?tab=overview`);
@@ -122,9 +145,35 @@ export default function NewPrescriptionPage() {
     }
   }
 
+
+  function addExtracted(meds: ExtractedMedication[]) {
+    const added: Row[] = meds.map((m) => {
+      const f = {
+        name: m.name ?? "",
+        strength: m.strength ?? "",
+        dose: m.dose ?? "",
+        frequency: m.frequency ?? "",
+        duration: m.duration ?? "",
+        route: m.route ?? "",
+      };
+      return {
+        ...emptyRow(),
+        ...f,
+        fromAi: true,
+        sourceText: m.source_text,
+        confidence: CONFIDENCE_VALUE[m.confidence],
+        aiLevel: m.confidence,
+        orig: f,
+      };
+    });
+    setRows((rs) => [...rs.filter((r) => r.name.trim()), ...added]);
+    setVerified(false);
+    added.forEach((r) => void checkName(r));
+  }
+
   const input =
     "w-full rounded-xl border border-matcha-200 bg-white px-3 py-2 text-sm text-matcha-900 outline-none focus:border-matcha-500 focus:ring-2 focus:ring-matcha-200";
-
+  const needsCheck = rows.some((r) => r.fromAi && r.name.trim());
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-5xl space-y-6 p-6">
       <Link to={`/patients/${patientId}`} className="inline-flex items-center gap-1 text-sm text-matcha-700 hover:underline">
@@ -136,7 +185,7 @@ export default function NewPrescriptionPage() {
           {patient ? `${patient.first_name} ${patient.last_name} · #${patient.id}` : "Loading patient…"}
         </p>
       </div>
-
+      <PhotoExtractPanel labelB="this prescription" onAddMedications={addExtracted} />
       <div className="grid gap-4 rounded-2xl border border-matcha-200 bg-white p-5 shadow-soft sm:grid-cols-2">
         <label className="space-y-1 text-sm text-matcha-800">
           Prescriber (optional)
@@ -152,7 +201,19 @@ export default function NewPrescriptionPage() {
         {rows.map((r, i) => (
           <div key={r.key} className="space-y-3 rounded-2xl border border-matcha-200 bg-white p-5 shadow-soft">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-matcha-800">Medication {i + 1}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium text-matcha-800">Medication {i + 1}</span>
+                {r.fromAi && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                    AI draft · {r.aiLevel} confidence
+                  </span>
+                )}
+                {r.fromAi && isEdited(r) && (
+                  <span className="rounded-full bg-matcha-100 px-2 py-0.5 text-xs font-medium text-matcha-800">
+                    edited by you
+                  </span>
+                )}
+              </div>
               {rows.length > 1 && (
                 <button
                   type="button"
@@ -203,7 +264,11 @@ export default function NewPrescriptionPage() {
               </p>
             )}
             {r.checkError && <p className="text-sm text-red-700">Could not check name: {r.checkError}</p>}
-
+            {r.fromAi && r.sourceText && (
+              <p className="text-xs italic text-matcha-600">
+                Original words read by the AI: “{r.sourceText}” (kept unchanged as the raw text)
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-5">
               <input className={input} placeholder="Strength (500 mg)" value={r.strength} onChange={(e) => update(r.key, { strength: e.target.value })} />
               <input className={input} placeholder="Dose (1 tablet)" value={r.dose} onChange={(e) => update(r.key, { dose: e.target.value })} />
@@ -222,7 +287,12 @@ export default function NewPrescriptionPage() {
           <Plus size={16} /> Add another medication
         </button>
       </div>
-
+      {needsCheck && (
+        <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <input type="checkbox" className="mt-1" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+          I have checked every AI-extracted line against the original prescription and corrected what was wrong.
+        </label>
+      )}
       {error && (
         <p className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           <AlertCircle size={16} /> {error}
@@ -231,7 +301,7 @@ export default function NewPrescriptionPage() {
 
       <button
         type="submit"
-        disabled={saving}
+        disabled={saving || (needsCheck && !verified)}
         className="inline-flex items-center gap-2 rounded-xl bg-matcha-600 px-5 py-2.5 text-sm font-medium text-white shadow-soft hover:bg-matcha-700 disabled:opacity-60"
       >
         {saving && <Loader2 size={16} className="animate-spin" />}
