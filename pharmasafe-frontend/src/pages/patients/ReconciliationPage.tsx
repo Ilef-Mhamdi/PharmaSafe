@@ -125,7 +125,7 @@ export default function ReconciliationPage() {
     }
     setComparing(true);
     try {
-      setResult(await compareLists({ listA, listB, labelA, labelB }));
+      setResult(await compareLists({ listA, listB, labelA, labelB, patientId }));
     } catch (e) {
       setError(errMsg(e));
     } finally {

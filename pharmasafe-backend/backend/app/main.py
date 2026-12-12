@@ -5,6 +5,7 @@ from app.core.config import settings
 from app.core.audit import audit_middleware
 from app.core.deps import get_current_user, no_writes_for_researchers, require_roles
 from app.routers import allergies, auth, audit, brands, drugs, extraction, medication_events, medications, patients, prescriptions, reconciliation, safety, users, research
+from app.routers import alerts
 
 app = FastAPI(
     title="PharmaSafe API",
@@ -44,6 +45,7 @@ app.include_router(brands.router, dependencies=protected)
 app.include_router(extraction.router, dependencies=patient_data)
 app.include_router(reconciliation.router, dependencies=patient_data)
 app.include_router(safety.router, dependencies=patient_data)
+app.include_router(alerts.router, dependencies=patient_data)
 app.include_router(users.router, dependencies=admin_only)
 app.include_router(audit.router, dependencies=admin_only)
 app.include_router(research.router, dependencies=research_access)

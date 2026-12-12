@@ -20,6 +20,7 @@ import { useCanWrite } from "../../hooks/useCanWrite";
 import { apiClient } from "../../api/client";
 import { listPatients } from "../../api/patients";
 import { listMedications } from "../../api/medications";
+import { AlertsOverview } from "../../components/dashboard/AlertsOverview";
 import { PatientFormModal } from "../../components/patients/PatientFormModal";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -247,6 +248,8 @@ export function DashboardPage() {
         </Card>
       ) : (
         <>
+          <AlertsOverview patientNameById={patientNameById} />
+
           {/* Stat cards — differentiated by matcha depth, not hue */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {statCards.map((stat) => {

@@ -6,8 +6,10 @@ export async function compareLists(params: {
   listB: string[];
   labelA: string;
   labelB: string;
+  patientId: number;
 }): Promise<ReconcileResult> {
   const res = await apiClient.post<ReconcileResult>("/reconciliation/compare", {
+    patient_id: params.patientId,
     label_a: params.labelA,
     label_b: params.labelB,
     list_a: params.listA.map((text) => ({ text })),

@@ -15,6 +15,7 @@ class ReconcileRequest(BaseModel):
     list_b: list[ReconcileLine]  # later list (e.g. discharge / new prescription)
     label_a: str = "List A"
     label_b: str = "List B"
+    patient_id: Optional[int] = None  # when given, the result is saved and can raise alerts
 
 
 Status = Literal["continued", "dose_changed", "omitted", "added"]
