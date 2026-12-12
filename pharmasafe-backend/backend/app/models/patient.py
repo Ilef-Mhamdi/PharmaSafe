@@ -13,7 +13,7 @@ class Patient(Base, TimestampMixin):
     last_name = Column(String(100), nullable=False)
     date_of_birth = Column(Date, nullable=True)
     sex = Column(String(20), nullable=True)  # free text for MVP (e.g. "F", "M", "other")
-
+    source = Column(String(64), nullable=False, default="manual_entry", server_default="manual_entry")
     prescriptions = relationship("Prescription", back_populates="patient", cascade="all, delete-orphan")
     medication_events = relationship("MedicationEvent", back_populates="patient", cascade="all, delete-orphan")
     allergies = relationship("Allergy", back_populates="patient", cascade="all, delete-orphan")

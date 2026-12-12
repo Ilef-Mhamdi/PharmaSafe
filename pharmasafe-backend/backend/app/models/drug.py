@@ -18,7 +18,7 @@ class Drug(Base, TimestampMixin):
     rxcui = Column(String(20), nullable=False, unique=True, index=True)
     name = Column(String(255), nullable=False)
     tty = Column(String(10), nullable=False)  # RxNorm term type, "IN" = ingredient
-
+    source = Column(String(64), nullable=False, default="import:rxnorm", server_default="import:rxnorm")
     synonyms = relationship("DrugSynonym", back_populates="drug", cascade="all, delete-orphan")
 
 

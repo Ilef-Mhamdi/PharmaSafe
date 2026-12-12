@@ -145,7 +145,7 @@ def main() -> None:
                 stats["patient_skipped_existing"] += 1
                 continue
 
-            patient = Patient(first_name=first, last_name=last, date_of_birth=dob, sex=p["GENDER"] or None)
+            patient = Patient(first_name=first, last_name=last, date_of_birth=dob, sex=p["GENDER"] or None, source="import:synthea")
             db.add(patient)
             db.flush()
             stats["patient_new"] += 1
