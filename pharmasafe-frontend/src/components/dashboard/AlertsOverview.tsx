@@ -91,7 +91,8 @@ export function AlertsOverview({ patientNameById }: { patientNameById: Map<numbe
         <Card className="lg:col-span-2">
           <h2 className="mb-1 text-base font-semibold text-matcha-950">Open alerts ({alerts.length})</h2>
           <p className="mb-4 text-xs text-matcha-900/60">
-            Potential issues from fixed rules. Pharmacist verification recommended.
+            Potential issues from fixed rules. Minor and unrated interactions do not create alerts: see the patient&apos;s
+            safety check. Pharmacist verification recommended.
           </p>
           {alerts.length === 0 ? (
             <p className="text-sm text-matcha-900/70">
@@ -177,8 +178,9 @@ export function AlertsOverview({ patientNameById }: { patientNameById: Map<numbe
                       {name(r.patient_id)}
                     </Link>
                     <p className="text-xs text-matcha-800/70">
-                      {r.analysis_type === "safety_check" ? "Safety check" : "Reconciliation"} · {r.alert_count} potential
-                      issue{r.alert_count === 1 ? "" : "s"} · {new Date(r.created_at).toLocaleString()}
+                      {r.analysis_type === "safety_check" ? "Safety check" : "Reconciliation"} · {r.alert_count}{" "}
+                      alert-level issue{r.alert_count === 1 ? "" : "s"} · open the patient for the full check ·{" "}
+                      {new Date(r.created_at).toLocaleString()}
                     </p>
                   </li>
                 ))}

@@ -8,7 +8,7 @@ const severityStyle: Record<InteractionSeverity, { label: string; badge: string;
   major: { label: "Major", badge: "bg-red-600 text-white", card: "border-red-200 bg-red-50" },
   moderate: { label: "Moderate", badge: "bg-amber-500 text-white", card: "border-amber-200 bg-amber-50" },
   minor: { label: "Minor", badge: "bg-matcha-600 text-white", card: "border-matcha-200 bg-matcha-50" },
-  unknown: { label: "Unknown", badge: "bg-slate-500 text-white", card: "border-slate-200 bg-slate-50" },
+  unknown: { label: "Unrated", badge: "bg-slate-500 text-white", card: "border-slate-200 bg-slate-50" },
 };
 
 const reasonLabel: Record<string, string> = {
@@ -55,7 +55,9 @@ export function SafetyPanel({ patientId }: { patientId: number }) {
   const notChecked = result ? result.unresolved_medications.length + result.unresolved_allergies.length : 0;
   const reviewMeds = result?.medications.filter((m) => m.needs_review) ?? [];
   const nothingFound = !!result && result.interactions.length === 0 && result.allergy_alerts.length === 0;
-
+  const isRated = (s: InteractionSeverity) => s === "major" || s === "moderate";
+  const ratedInteractions = result?.interactions.filter((i) => isRated(i.severity)) ?? [];
+  const otherInteractions = result?.interactions.filter((i) => !isRated(i.severity)) ?? [];
   return (
     <section
       aria-labelledby="safety-title"
@@ -156,7 +158,7 @@ export function SafetyPanel({ patientId }: { patientId: number }) {
             ))}
 
             {/* interactions */}
-            {result.interactions.map((item) => {
+            {ratedInteractions.map((item) => {
               const style = severityStyle[item.severity];
               return (
                 <div
@@ -178,7 +180,27 @@ export function SafetyPanel({ patientId }: { patientId: number }) {
                 </div>
               );
             })}
-
+            {otherInteractions.length > 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+                <h3 className="flex items-start gap-2 font-extrabold text-slate-800">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  Unrated or minor interactions (unrated means the source gives no clinical rating; verification by a
+                  pharmacist is recommended)
+                </h3>
+                <ul className="mt-2 space-y-2 text-slate-700">
+                  {otherInteractions.map((item) => (
+                    <li key={`${item.drug_a.rxcui}-${item.drug_b.rxcui}`}>
+                      <p className="font-semibold">
+                        {item.drug_a.name} + {item.drug_b.name} · {severityStyle[item.severity].label}
+                      </p>
+                      <p className="text-xs">
+                        From: {medNames(item.medication_ids)}. Source: {item.source.toUpperCase()}.
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {nothingFound ? (
               <p className="rounded-2xl border border-matcha-200 bg-matcha-50 px-4 py-3 text-sm text-matcha-900">
                 No interactions or allergy conflicts were found in the data available.

@@ -15,7 +15,8 @@ from app.schemas.safety import InteractionAlert, SafetyCheckResult
 
 APPROX_NOTE = " The name was only an approximate match."
 UNRESOLVED_NOTE = " Some lines of the later list could not be identified, so this drug may be among them."
-
+# Only these interaction severities create an alert. Minor and unrated pairs stay in the saved analysis.
+ALERT_SEVERITIES = {"major", "moderate"}
 
 def _issue(alert_type: str, severity: str, message: str, note: str = "") -> dict:
     # `message` identifies the issue; `note` is extra context and is ignored when looking for repeats.
@@ -29,6 +30,9 @@ def _interaction(item: InteractionAlert) -> dict:
         item.severity,
         f"Potential interaction between {first} and {second}: pharmacist verification recommended.",
     )
+def _interaction_issues(items: list[InteractionAlert]) -> list[dict]:
+    return [_interaction(i) for i in items if i.severity in ALERT_SEVERITIES]
+
 
 
 def safety_issues(result: SafetyCheckResult) -> list[dict]:
@@ -42,12 +46,12 @@ def safety_issues(result: SafetyCheckResult) -> list[dict]:
         )
         for a in result.allergy_alerts
     ]
-    issues += [_interaction(i) for i in result.interactions]
+    issues += _interaction_issues(result.interactions)
     return issues
 
 
 def reconciliation_issues(result: ReconcileResult) -> list[dict]:
-    issues = [_interaction(i) for i in result.interactions_in_b]
+    issues = _interaction_issues(result.interactions_in_b)
 
     for dup in result.duplicates:
         issues.append(
