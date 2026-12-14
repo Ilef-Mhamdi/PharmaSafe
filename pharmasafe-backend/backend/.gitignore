@@ -18,3 +18,5 @@ eval/bilingual_sample40.jsonl
 # raw Synthea download (public domain, but large; only the import script is versioned)
 data/synthea/
 backups/
+# DailyMed download cache
+data/dailymed/

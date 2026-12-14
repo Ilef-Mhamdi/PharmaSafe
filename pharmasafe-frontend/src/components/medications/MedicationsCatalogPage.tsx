@@ -10,6 +10,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ReferenceDrugsTab } from "../../components/medications/ReferenceDrugsTab";
+import { DrugLabelPanel } from "../../components/medications/DrugLabelPanel";
 import type { Medication } from "../../types";
 import { useAuth } from "../../context/AuthContext";
 
@@ -49,6 +50,7 @@ function ClinicalMedicationsView() {
   const [limit, setLimit] = useState(PAGE_INCREMENT);
   const [loadingMore, setLoadingMore] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [labelFor, setLabelFor] = useState<Medication | null>(null);
   const { session } = useAuth();
   const canWrite = session?.role !== "researcher";
 
@@ -229,9 +231,18 @@ function ClinicalMedicationsView() {
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
                             <Pill className="h-4 w-4" aria-hidden="true" />
                           </span>
-                          <span className="font-semibold text-slate-800">
-                            {medication.name}
-                          </span>
+                          <div>
+                            <span className="font-semibold text-slate-800">
+                              {medication.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setLabelFor(medication)}
+                              className="mt-1 block text-xs font-medium text-brand-700 underline"
+                            >
+                              Official label (DailyMed)
+                            </button>
+                          </div>
                         </div>
                       </td>
                       <td className="py-3 pr-3 text-slate-600">
@@ -301,6 +312,13 @@ function ClinicalMedicationsView() {
                       <p className="mt-0.5 text-xs capitalize text-slate-500">
                         {medication.form ?? "Form not recorded"}
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => setLabelFor(medication)}
+                        className="mt-1 text-xs font-medium text-brand-700 underline"
+                      >
+                        Official label (DailyMed)
+                      </button>
                     </div>
                     <Badge
                       tone={sourceTone[medication.source ?? ""] ?? "neutral"}
@@ -359,6 +377,14 @@ function ClinicalMedicationsView() {
         )}
       </Card>
 
+      {labelFor ? (
+        <DrugLabelPanel
+          key={labelFor.id}
+          medicationId={labelFor.id}
+          medicationName={labelFor.name}
+          onClose={() => setLabelFor(null)}
+        />
+      ) : null}
       <MedicationFormModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
