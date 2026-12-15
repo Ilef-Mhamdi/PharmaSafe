@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     llm_verify: bool = True  # second AI pass that checks each quoted snippet really is a prescription statement
     llm_json_mode: bool = True  # set LLM_JSON_MODE=false if your provider rejects response_format
 
+    # --- Neo4j knowledge graph (separate Docker container; the password lives only in .env) ---
+    neo4j_uri: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: str = ""
+    neo4j_database: str = "neo4j"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
