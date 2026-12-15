@@ -20,3 +20,5 @@ data/synthea/
 backups/
 # DailyMed download cache
 data/dailymed/
+# RxClass download cache
+data/rxclass/
