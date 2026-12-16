@@ -2,6 +2,7 @@
 import {
   FlaskConical,
   LayoutDashboard,
+  Network, // NEW
   Pill,
   ScrollText,
   ShieldCheck,
@@ -33,6 +34,7 @@ const navItems: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["administrator", "pharmacist"] },
   { to: "/patients", label: "Patients", icon: Users, roles: ["administrator", "pharmacist"] },
   { to: "/medications", label: "Medications", icon: Pill },
+  { to: "/graph", label: "Knowledge graph", icon: Network }, // NEW
   { to: "/research", label: "Research", icon: FlaskConical, roles: ["researcher", "administrator"] },
   { to: "/admin/users", label: "Users", icon: UserCog, roles: ["administrator"] },
   { to: "/admin/audit", label: "Audit log", icon: ScrollText, roles: ["administrator"] },

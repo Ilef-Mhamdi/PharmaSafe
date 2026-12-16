@@ -14,6 +14,7 @@ import ReconciliationPage from "./pages/patients/ReconciliationPage";
 import UsersPage from "./pages/admin/UsersPage";
 import AuditLogPage from "./pages/admin/AuditLogPage";
 import ResearchPage from "./pages/research/ResearchPage";
+import GraphPage from "./pages/graph/GraphPage"; // NEW
 
 export default function App() {
   return (
@@ -28,6 +29,8 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/medications" element={<MedicationsCatalogPage />} />
+              {/* knowledge graph: reference data, every role may read it */}
+              <Route path="/graph" element={<GraphPage />} /> {/* NEW */}
 
               {/* pharmacists and administrators only: patient data */}
               <Route element={<ProtectedRoute roles={["administrator", "pharmacist"]} />}>
