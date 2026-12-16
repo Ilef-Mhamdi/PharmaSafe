@@ -67,7 +67,7 @@ CREATE CONSTRAINT source_name IF NOT EXISTS FOR (s:Source) REQUIRE s.name IS UNI
   a drug exactly is skipped and reported.
 - **Interactions:** only rows where both drugs are linked: 153,932 of 160,235 rows. The 6,303
   unlinked rows are not loaded. Two rows link a drug to itself and are skipped. The linked rows
-  contain at most 146,771 distinct pairs. The exact count is printed by the script.
+  contain 146,770 distinct pairs (major 25,125, moderate 85,826, minor 6,032, unknown 29,787), as printed by the sync script on 2026-12-15.
 - **Idempotent:** every node and relationship is created with `MERGE` on its unique key.
 
 ## Example queries
