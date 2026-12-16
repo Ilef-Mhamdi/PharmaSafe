@@ -7,6 +7,7 @@ from app.core.deps import get_current_user, no_writes_for_researchers, require_r
 from app.routers import allergies, auth, audit, brands, drugs, extraction, medication_events, medications, patients, prescriptions, reconciliation, safety, users, research
 from app.routers import alerts
 from app.routers import drug_labels
+from app.routers import graph  # NEW
 app = FastAPI(
     title="PharmaSafe API",
     description=(
@@ -33,6 +34,8 @@ protected = [Depends(no_writes_for_researchers)]
 patient_data = [Depends(require_roles("administrator", "pharmacist"))]
 research_access = [Depends(require_roles("researcher", "administrator"))]
 admin_only = [Depends(require_roles("administrator"))]
+# Knowledge graph: reference data about drugs, no patient data, so every role may read it.
+graph_access = [Depends(require_roles("administrator", "pharmacist", "researcher"))]  # NEW
 
 app.include_router(auth.router)
 app.include_router(patients.router, dependencies=patient_data)
@@ -50,6 +53,7 @@ app.include_router(alerts.router, dependencies=patient_data)
 app.include_router(users.router, dependencies=admin_only)
 app.include_router(audit.router, dependencies=admin_only)
 app.include_router(research.router, dependencies=research_access)
+app.include_router(graph.router, dependencies=graph_access)  # NEW
 
 
 @app.get("/health", tags=["health"])
