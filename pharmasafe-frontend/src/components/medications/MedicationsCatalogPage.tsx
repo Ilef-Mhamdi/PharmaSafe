@@ -11,6 +11,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { ReferenceDrugsTab } from "../../components/medications/ReferenceDrugsTab";
 import { DrugLabelPanel } from "../../components/medications/DrugLabelPanel";
+import { ReactionsDrawer } from "../../components/medications/ReactionsDrawer";
 import type { Medication } from "../../types";
 import { useAuth } from "../../context/AuthContext";
 
@@ -51,6 +52,7 @@ function ClinicalMedicationsView() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [labelFor, setLabelFor] = useState<Medication | null>(null);
+  const [reactionsFor, setReactionsFor] = useState<Medication | null>(null);
   const { session } = useAuth();
   const canWrite = session?.role !== "researcher";
 
@@ -242,6 +244,13 @@ function ClinicalMedicationsView() {
                             >
                               Official label (DailyMed)
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => setReactionsFor(medication)}
+                              className="mt-1 block text-xs font-medium text-brand-700 underline"
+                            >
+                              Reported reactions (openFDA)
+                            </button>
                           </div>
                         </div>
                       </td>
@@ -319,6 +328,13 @@ function ClinicalMedicationsView() {
                       >
                         Official label (DailyMed)
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setReactionsFor(medication)}
+                        className="mt-1 block text-xs font-medium text-brand-700 underline"
+                      >
+                        Reported reactions (openFDA)
+                      </button>
                     </div>
                     <Badge
                       tone={sourceTone[medication.source ?? ""] ?? "neutral"}
@@ -383,6 +399,14 @@ function ClinicalMedicationsView() {
           medicationId={labelFor.id}
           medicationName={labelFor.name}
           onClose={() => setLabelFor(null)}
+        />
+      ) : null}
+      {reactionsFor ? (
+        <ReactionsDrawer
+          key={reactionsFor.id}
+          medicationId={reactionsFor.id}
+          medicationName={reactionsFor.name}
+          onClose={() => setReactionsFor(null)}
         />
       ) : null}
       <MedicationFormModal

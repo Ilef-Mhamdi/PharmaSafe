@@ -18,6 +18,7 @@ import { listMedications } from "../../api/medications";
 import { getPatient } from "../../api/patients";
 import { listPrescriptions } from "../../api/prescriptions";
 import { SafetyPanel } from "../../components/safety/SafetyPanel";
+import { PatientReactionsPanel } from "../../components/pharmacovigilance/PatientReactionsPanel";
 import { useCanWrite } from "../../hooks/useCanWrite";
 import type {
   Allergy,
@@ -316,6 +317,7 @@ export default function PatientProfilePage() {
               </Card>
             ))}
           </div>
+          <PatientReactionsPanel patientId={patient.id} />
         </div>
       ) : null}
 

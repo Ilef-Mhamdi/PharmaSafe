@@ -8,6 +8,7 @@ from app.routers import allergies, auth, audit, brands, drugs, extraction, medic
 from app.routers import alerts
 from app.routers import drug_labels
 from app.routers import graph  # NEW
+from app.routers import adverse_events
 app = FastAPI(
     title="PharmaSafe API",
     description=(
@@ -54,7 +55,8 @@ app.include_router(users.router, dependencies=admin_only)
 app.include_router(audit.router, dependencies=admin_only)
 app.include_router(research.router, dependencies=research_access)
 app.include_router(graph.router, dependencies=graph_access)  # NEW
-
+app.include_router(adverse_events.router, dependencies=protected)
+app.include_router(adverse_events.patient_router, dependencies=patient_data)
 
 @app.get("/health", tags=["health"])
 def health_check():

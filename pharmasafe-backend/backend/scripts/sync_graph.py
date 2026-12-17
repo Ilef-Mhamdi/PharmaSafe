@@ -10,8 +10,9 @@ Usage (from the backend folder, venv active; PostgreSQL on, and Neo4j on for --a
 
 - Idempotent: everything is written with MERGE on a unique key, so running it twice gives the
   same graph. Use --reset after something was removed from PostgreSQL.
-- --reset only deletes nodes labelled Source, Drug, DrugClass or Brand (and their relations).
+- --reset only deletes nodes labelled Source, Drug, DrugClass, Brand or AdverseEffect (and their relations).
   It never touches PostgreSQL.
+- REPORTED_REACTION holds openFDA report counts: a reported association, not confirmed causality.
 - Interactions: only rows where both drugs are linked to our drugs table are loaded. Each drug
   pair is stored once; when several rows disagree, the highest severity is kept.
 """
@@ -22,6 +23,7 @@ from sqlalchemy import func
 
 from app.core.config import settings
 from app.database import SessionLocal
+from app.models.adverse_event import AdverseEvent
 from app.models.drug import Drug
 from app.models.drug_brand import DrugBrand
 from app.models.drug_class import DrugClass, DrugClassMember
@@ -38,11 +40,12 @@ CONSTRAINTS = [
     "CREATE CONSTRAINT drug_rxcui IF NOT EXISTS FOR (d:Drug) REQUIRE d.rxcui IS UNIQUE",
     "CREATE CONSTRAINT class_uid IF NOT EXISTS FOR (c:DrugClass) REQUIRE c.uid IS UNIQUE",
     "CREATE CONSTRAINT brand_name IF NOT EXISTS FOR (b:Brand) REQUIRE b.name IS UNIQUE",
+    "CREATE CONSTRAINT effect_name IF NOT EXISTS FOR (e:AdverseEffect) REQUIRE e.name IS UNIQUE",
     "CREATE CONSTRAINT source_name IF NOT EXISTS FOR (s:Source) REQUIRE s.name IS UNIQUE",
 ]
 
 RESET_QUERY = """
-MATCH (n) WHERE n:Drug OR n:DrugClass OR n:Brand OR n:Source
+MATCH (n) WHERE n:Drug OR n:DrugClass OR n:Brand OR n:AdverseEffect OR n:Source
 CALL { WITH n DETACH DELETE n } IN TRANSACTIONS OF 5000 ROWS
 """
 
@@ -87,6 +90,18 @@ MATCH (a:Drug {rxcui: row.a})
 MATCH (b:Drug {rxcui: row.b})
 MERGE (a)-[r:INTERACTS_WITH]->(b)
 SET r.source = 'ddinter', r.severity = row.severity, r.source_rows = row.source_rows
+"""
+EFFECT_Q = """
+UNWIND $rows AS row
+MERGE (e:AdverseEffect {name: row.name})
+SET e.source = row.source
+"""
+REPORTED_Q = """
+UNWIND $rows AS row
+MATCH (d:Drug {rxcui: row.rxcui})
+MATCH (e:AdverseEffect {name: row.name})
+MERGE (d)-[r:REPORTED_REACTION]->(e)
+SET r.report_count = row.report_count, r.source = row.source, r.retrieved_at = row.retrieved_at
 """
 
 
@@ -204,11 +219,30 @@ def build_data(db, min_rank: int) -> dict:
         below_min=below_min,
     )
 
+    # Reported reactions: one node per term, one relationship per (drug, term) with its report count.
+    effect_sources: dict[str, str] = {}
+    reported_rows = []
+    for event in db.query(AdverseEvent).order_by(AdverseEvent.id).all():
+        if event.drug_id not in rxcui_by_id:
+            continue
+        effect_sources[event.reaction_term] = event.source
+        reported_rows.append(
+            {
+                "rxcui": rxcui_by_id[event.drug_id],
+                "name": event.reaction_term,
+                "report_count": event.report_count,
+                "source": event.source,
+                "retrieved_at": event.retrieved_at.isoformat() if event.retrieved_at else None,
+            }
+        )
+    effect_rows = [{"name": name, "source": source} for name, source in effect_sources.items()]
+
     # Provenance links (node -> Source). A node whose source row is missing is reported, not linked.
     sourced = {
         "Drug": [{"key": d["rxcui"], "source": d["source"]} for d in drug_rows],
         "DrugClass": [{"key": c["uid"], "source": PROVENANCE.get(c["source"], c["source"])} for c in class_rows],
         "Brand": [{"key": b["name"], "source": b["source"]} for b in brand_rows],
+        "AdverseEffect": [{"key": e["name"], "source": e["source"]} for e in effect_rows],
     }
     missing = 0
     for label, items in sourced.items():
@@ -225,6 +259,8 @@ def build_data(db, min_rank: int) -> dict:
         "in_class": in_class_rows,
         "contains": contains_rows,
         "interactions": interaction_rows,
+        "effects": effect_rows,
+        "reported": reported_rows,
         "sourced": sourced,
         "report": report,
     }
@@ -239,6 +275,8 @@ def print_plan(data: dict) -> None:
     print(f"  Drug nodes:        {len(data['drugs'])}")
     print(f"  DrugClass nodes:   {len(data['classes'])}")
     print(f"  Brand nodes:       {len(data['brands'])}")
+    print(f"  AdverseEffect:     {len(data['effects'])}")
+    print(f"  REPORTED_REACTION: {len(data['reported'])}")
     print(f"  IN_CLASS:          {len(data['in_class'])}")
     print(f"  CONTAINS:          {len(data['contains'])}")
     print(f"  INTERACTS_WITH:    {len(data['interactions'])}")
@@ -282,10 +320,12 @@ def write_graph(data: dict, reset: bool) -> None:
         run_batches(session, DRUG_Q, data["drugs"], "Drug nodes")
         run_batches(session, CLASS_Q, data["classes"], "DrugClass nodes")
         run_batches(session, BRAND_Q, data["brands"], "Brand nodes")
+        run_batches(session, EFFECT_Q, data["effects"], "AdverseEffect nodes")
+        run_batches(session, REPORTED_Q, data["reported"], "REPORTED_REACTION")
         run_batches(session, IN_CLASS_Q, data["in_class"], "IN_CLASS")
         run_batches(session, CONTAINS_Q, data["contains"], "CONTAINS")
         run_batches(session, INTERACTS_Q, data["interactions"], "INTERACTS_WITH")
-        keys = {"Drug": "rxcui", "DrugClass": "uid", "Brand": "name"}
+        keys = {"Drug": "rxcui", "DrugClass": "uid", "Brand": "name", "AdverseEffect": "name"}
         for label, items in data["sourced"].items():
             run_batches(session, sourced_from_query(label, keys[label]), items, f"SOURCED_FROM ({label})")
 

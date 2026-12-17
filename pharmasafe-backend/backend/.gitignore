@@ -22,3 +22,5 @@ backups/
 data/dailymed/
 # RxClass download cache
 data/rxclass/
+# openFDA download cache
+data/openfda/
