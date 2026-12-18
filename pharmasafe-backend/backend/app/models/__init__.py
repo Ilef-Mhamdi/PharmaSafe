@@ -14,3 +14,4 @@ from app.models.adverse_event import AdverseEvent  # noqa: F401
 from app.models.document import Document  # noqa: F401
 from app.models.analysis import AnalysisResult, Alert  # noqa: F401
 from app.models.drug_label import DrugLabel  # noqa: F401
+from app.models.profile_embedding import ProfileVocabulary, PatientProfileEmbedding  # noqa: F401
