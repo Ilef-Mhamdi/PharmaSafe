@@ -34,6 +34,12 @@ def _throwaway_database():
     with admin.connect() as conn:
         conn.execute(text(f'DROP DATABASE IF EXISTS "{TEST_DB_NAME}" WITH (FORCE)'))
         conn.execute(text(f'CREATE DATABASE "{TEST_DB_NAME}"'))
+    # NEW: the similar-cases tables (Phase D) have a vector column, so the extension must exist first.
+    # This runs only inside the throwaway test database, never in the real one.
+    ext_engine = create_engine(_server_url.set(database=TEST_DB_NAME), isolation_level="AUTOCOMMIT")
+    with ext_engine.connect() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    ext_engine.dispose()
     Base.metadata.create_all(engine)
     yield
     engine.dispose()
