@@ -1,18 +1,17 @@
-version: "3.9"
+name: pharmasafe_pgv
 
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16
     container_name: pharmasafe_db
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: pharmasafe
-      POSTGRES_PASSWORD: pharmasafe
-      POSTGRES_DB: pharmasafe
+    env_file:
+      - .env.db
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
-      - pharmasafe_pgdata:/var/lib/postgresql/data
+      - pharmasafe_pgvector_data:/var/lib/postgresql/data
 
 volumes:
-  pharmasafe_pgdata:
+  pharmasafe_pgvector_data:
+    name: pharmasafe_pgvector_data
