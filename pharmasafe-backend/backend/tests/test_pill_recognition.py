@@ -83,7 +83,10 @@ def test_ranking_metrics():
     m = ranking_metrics(np.array([0, 1, 2, 3]), relevant)
     assert m["rank"] == 2 and m["top1"] == 0.0 and m["top5"] == 1.0 and m["rr"] == 0.5
     assert m["ap"] == pytest.approx((1 / 2 + 2 / 4) / 2)
-
+def test_ranking_metrics_rejects_a_2d_relevance_matrix():
+    # A 2-D matrix once made every rank equal 2; it must now fail loudly.
+    with pytest.raises(AssertionError):
+        ranking_metrics(np.array([0, 1]), np.array([[False, True], [True, True]]))
 
 # --- RxNav NDC link ---------------------------------------------------------------------------------------
 

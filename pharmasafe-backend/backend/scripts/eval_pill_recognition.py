@@ -47,7 +47,7 @@ def load_manifest():
         rows = [r for r in csv.DictReader(f) if (ROOT / r["local_path"]).exists()]
     links = json.loads((ROOT / "ndc_rxnav.json").read_text(encoding="utf-8")) if (ROOT / "ndc_rxnav.json").exists() else {}
     for r in rows:
-        r["product"] = (r["ndc11"][:9], r["part"])
+        r["product"] = f'{r["ndc11"][:9]}-{r["part"]}'
         r["rxcui"] = (links.get(r["ndc11"]) or {}).get("rxcui")
     return rows
 
@@ -91,6 +91,7 @@ def vectors(rows, method: str, is_reference: bool) -> np.ndarray:
 
 def ranking_metrics(order: np.ndarray, relevant: np.ndarray) -> dict:
     """order: gallery indices best first; relevant: boolean per gallery index."""
+    assert relevant.ndim == 1 and relevant.any(), "relevance must be a 1-D boolean vector with at least one hit"   
     hits = relevant[order]
     positions = np.flatnonzero(hits)
     first = int(positions[0]) + 1
