@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Network, // NEW
   Pill,
+  ScanSearch,
   ScrollText,
   ShieldCheck,
   UserCog,
@@ -34,6 +35,7 @@ const navItems: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["administrator", "pharmacist"] },
   { to: "/patients", label: "Patients", icon: Users, roles: ["administrator", "pharmacist"] },
   { to: "/medications", label: "Medications", icon: Pill },
+  { to: "/pill-recognition", label: "Pill recognition", icon: ScanSearch, roles: ["administrator", "pharmacist"] },
   { to: "/graph", label: "Knowledge graph", icon: Network }, // NEW
   { to: "/research", label: "Research", icon: FlaskConical, roles: ["researcher", "administrator"] },
   { to: "/admin/users", label: "Users", icon: UserCog, roles: ["administrator"] },

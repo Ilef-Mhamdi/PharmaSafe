@@ -15,6 +15,7 @@ import UsersPage from "./pages/admin/UsersPage";
 import AuditLogPage from "./pages/admin/AuditLogPage";
 import ResearchPage from "./pages/research/ResearchPage";
 import GraphPage from "./pages/graph/GraphPage"; // NEW
+import PillRecognitionPage from "./pages/pills/PillRecognitionPage";
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
                 <Route path="/patients/:id" element={<PatientProfilePage />} />
                 <Route path="/patients/:id/reconcile" element={<ReconciliationPage />} />
                 <Route path="/patients/:id/prescriptions/new" element={<NewPrescriptionPage />} />
+                <Route path="/pill-recognition" element={<PillRecognitionPage />} />
               </Route>
 
               {/* researchers and administrators */}
