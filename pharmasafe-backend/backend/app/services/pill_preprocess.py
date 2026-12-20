@@ -131,6 +131,8 @@ def prepare_query(image: Image.Image) -> Localized:
     return localize_pill(image)
 FACE_MIN_AREA = 0.01  # a face covers at least 1 % of the (ruler-cropped) image
 FACE_KEEP_RELATIVE = 0.15  # components smaller than 15 % of the largest are not faces (ruler digits, specks)
+FACE_PAD = 0.04  # margin around a face; small, so the neighbouring face does not leak into the crop
+FACE_SEED = 0.6  # touching faces are separated at the necks of the distance transform (60 % of its maximum)
 MAX_FACES = 2  # a reference photo shows the two sides of the pill
 
 
@@ -145,13 +147,33 @@ def square_crop(image: Image.Image, box, pad: float = PAD) -> Image.Image:
     return image.crop(tuple(round(v) for v in (x0, y0, min(image.width, x0 + side), min(image.height, y0 + side))))
 
 
+def separate_touching(blob: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Boxes of the two pills of a blob in which they touch, or [] when the blob looks like one pill.
+
+    The necks between touching pills are thin: thresholding the distance transform at FACE_SEED of its maximum
+    leaves one seed per pill. Each blob pixel then goes to the nearest seed centre.
+    """
+    mask = blob.astype(np.uint8)
+    dist = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    n, labels, stats, centroids = cv2.connectedComponentsWithStats((dist >= FACE_SEED * dist.max()).astype(np.uint8))
+    seeds = sorted(((stats[i][4], i) for i in range(1, n)), reverse=True)[:MAX_FACES]
+    if len(seeds) < 2 or seeds[1][0] < 0.2 * seeds[0][0]:
+        return []
+    centres = np.array([centroids[i] for _, i in seeds])
+    ys, xs = np.nonzero(mask)
+    owner = np.argmin(((np.stack([xs, ys], axis=1)[:, None, :] - centres[None]) ** 2).sum(axis=2), axis=1)
+    return [(int(xs[owner == k].min()), int(ys[owner == k].min()), int(xs[owner == k].max()) + 1,
+             int(ys[owner == k].max()) + 1) for k in range(2)]
+
+
 def split_faces(image: Image.Image) -> list[Image.Image]:
     """Reference image: one square crop per visible pill face (at most two, largest first).
 
     Unlike `localize_pill`, components touching the image border are kept (the pills of a reference photo may
     touch the edge of the photo area). The ruler ticks are thin and removed by the mask's morphological opening;
-    the ruler digits are small and fall under FACE_MIN_AREA. If no convincing face is found, or a single "face"
-    covers almost the whole image, the ruler-cropped image is returned as the only view.
+    the ruler digits are small and fall under FACE_MIN_AREA. Two faces that touch form one component and are
+    separated with `separate_touching`. If no convincing face is found, or a single "face" covers almost the whole
+    image, the ruler-cropped image is returned as the only view.
     """
     image = image.convert("RGB")
     if is_rxnav_layout(image):
@@ -160,17 +182,24 @@ def split_faces(image: Image.Image) -> list[Image.Image]:
     small.thumbnail((WORK_SIDE, WORK_SIDE))
     mask = foreground_mask(np.asarray(small))
     h, w = mask.shape
-    n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
-    parts = [(int(a), int(x), int(y), int(x + bw), int(y + bh))
-             for x, y, bw, bh, a in (stats[i] for i in range(1, n)) if a >= FACE_MIN_AREA * h * w]
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    parts = [(int(a), int(x), int(y), int(x + bw), int(y + bh), i)
+             for i, (x, y, bw, bh, a) in ((i, stats[i]) for i in range(1, n)) if a >= FACE_MIN_AREA * h * w]
     if not parts:
         return [image]
     parts.sort(reverse=True)
     largest = parts[0][0]
     parts = [p for p in parts if p[0] >= FACE_KEEP_RELATIVE * largest][:MAX_FACES]
-    left, top = min(p[1] for p in parts), min(p[2] for p in parts)
-    right, bottom = max(p[3] for p in parts), max(p[4] for p in parts)
-    if (right - left) * (bottom - top) > MAX_BOX * h * w and len(parts) == 1:
+    boxes = [p[1:5] for p in parts]
+    if len(parts) == 1:
+        # One blob: either one pill or two pills that touch.
+        x0, y0, x1, y1 = boxes[0]
+        halves = separate_touching(labels[y0:y1, x0:x1] == parts[0][5])
+        if halves:
+            boxes = [(x0 + a, y0 + b, x0 + c, y0 + d) for a, b, c, d in halves]
+    left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    if len(boxes) == 1 and (right - left) * (bottom - top) > MAX_BOX * h * w:
         return [image]
     scale = image.width / small.width
-    return [square_crop(image, tuple(v * scale for v in p[1:])) for p in parts]
+    return [square_crop(image, tuple(v * scale for v in b), FACE_PAD) for b in boxes]

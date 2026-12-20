@@ -269,3 +269,14 @@ def test_split_faces_falls_back_to_the_ruler_cropped_image():
     empty = split_faces(rxnav_with_faces([]))
     for views in (zoomed, empty):
         assert len(views) == 1 and views[0].size == (962, 712)
+def test_split_faces_separates_two_faces_that_touch():
+    side = rxnav_with_faces([((60, 120, 487, 560), (230, 60, 60)), ((493, 120, 940, 560), (225, 70, 70))])
+    faces = split_faces(side)
+    assert len(faces) == 2
+    assert all(abs(f.width - f.height) <= 1 and ruler_pixels(f) == 0 for f in faces)
+    stacked = rxnav_with_faces([((250, 30, 780, 327), (60, 60, 230)), ((250, 333, 780, 640), (70, 70, 225))])
+    assert len(split_faces(stacked)) == 2  # the square crop of a tall face may keep a strip of the bottom ruler
+
+
+def test_a_single_pill_is_not_split():
+    assert len(split_faces(rxnav_with_faces([((300, 100, 760, 600), (230, 60, 60))]))) == 1
