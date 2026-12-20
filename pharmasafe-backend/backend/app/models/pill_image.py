@@ -27,4 +27,4 @@ class PillReferenceImage(Base, TimestampMixin, ProvenanceMixin):
     c3pi_path = Column(String(300), nullable=False)  # path in the NLM archive, for traceability
     model = Column(String(64), nullable=False, index=True)  # e.g. "facebook/dinov2-small"
     # No fixed dimension, as for the profile vectors: all rows of one model have the same length.
-    embedding = Column(Vector(), nullable=False)
+    embedding = Column(Vector(384), nullable=False)
