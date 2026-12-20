@@ -105,12 +105,19 @@ def test_ndc_status_uses_current_concept_or_history(monkeypatch):
 
 # --- API with a fake model --------------------------------------------------------------------------------
 
+EMBED_DIM = 384  # the column is vector(384): the fake model must return the same size as DINOv2-small
+
+
 def fake_embed(images):
-    """Mean colour of each image, as a unit vector. Stands in for the real model."""
+    """Mean colour of each image as a unit vector, zero-padded to the real embedding size.
+
+    Padding with zeros leaves cosine similarity unchanged, so rankings match the 3-d colour space.
+    Stands in for the real model."""
     out = []
     for image in images:
         v = np.asarray(image.convert("RGB"), dtype=np.float64).reshape(-1, 3).mean(axis=0) + 1.0
-        out.append((v / np.linalg.norm(v)).tolist())
+        v = v / np.linalg.norm(v)
+        out.append(np.pad(v, (0, EMBED_DIM - v.size)).tolist())
     return out
 
 
