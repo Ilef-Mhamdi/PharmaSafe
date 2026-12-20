@@ -76,6 +76,12 @@ def vectors(rows, method: str, is_reference: bool) -> np.ndarray:
         if method == "dinov2_whole_image":
             # References still lose their ruler and caption: only the localisation step is removed.
             prepared = crop_rxnav_layout(im) if is_reference and is_rxnav_layout(im) else im
+        elif method == "dinov2_ref_whole":
+            # Queries are localised as in the application; references only lose ruler and caption.
+            if is_reference:
+                prepared = crop_rxnav_layout(im) if is_rxnav_layout(im) else im
+            else:
+                prepared = prepare_query(im).image
         else:
             prepared = (prepare_reference(im) if is_reference else prepare_query(im)).image
         if method == "colour_hist_localized":
@@ -110,7 +116,7 @@ def bootstrap(values: list[float]) -> tuple[float, float, float]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate pill image recognition.")
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
-    parser.add_argument("--methods", default="colour_hist_localized,dinov2_whole_image,dinov2_localized")
+    parser.add_argument("--methods", default="colour_hist_localized,dinov2_whole_image,dinov2_localized,dinov2_ref_whole")
     args = parser.parse_args()
     methods = args.methods.split(",")
 
