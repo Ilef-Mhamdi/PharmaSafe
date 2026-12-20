@@ -19,6 +19,7 @@ import { getPatient } from "../../api/patients";
 import { listPrescriptions } from "../../api/prescriptions";
 import { SafetyPanel } from "../../components/safety/SafetyPanel";
 import { PatientReactionsPanel } from "../../components/pharmacovigilance/PatientReactionsPanel";
+import { SimilarCasesPanel } from "../../components/similarCases/SimilarCasesPanel";
 import { useCanWrite } from "../../hooks/useCanWrite";
 import type {
   Allergy,
@@ -30,13 +31,14 @@ import type {
   Prescription,
 } from "../../types";
 
-type TabKey = "overview" | "prescriptions" | "timeline" | "allergies";
+type TabKey = "overview" | "prescriptions" | "timeline" | "allergies" | "similar";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "prescriptions", label: "Prescriptions" },
   { key: "timeline", label: "Timeline" },
   { key: "allergies", label: "Allergies" },
+  { key: "similar", label: "Similar cases" },
 ];
 
 const EVENT_STYLE: Record<MedicationEventType, { label: string; dot: string }> = {
@@ -410,6 +412,9 @@ export default function PatientProfilePage() {
           </Card>
         )
       ) : null}
+
+      {/* similar cases (cahier 6.8) */}
+      {tab === "similar" ? <SimilarCasesPanel patientId={patient.id} /> : null}
 
       {/* allergies */}
       {tab === "allergies" ? (
