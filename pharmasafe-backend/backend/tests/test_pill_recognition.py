@@ -15,7 +15,7 @@ from app.main import app
 from app.models.pill_image import PillReferenceImage
 from app.routers import pill_recognition as router_module
 from app.services import pill_recognition, rxnav
-from app.services.pill_preprocess import crop_rxnav_layout, is_rxnav_layout, localize_pill, prepare_reference
+from app.services.pill_preprocess import crop_rxnav_layout, is_rxnav_layout, localize_pill, prepare_reference, split_faces
 from scripts.eval_pill_recognition import ranking_metrics
 from test_api import login, make_user
 
@@ -230,3 +230,42 @@ def test_reference_image_is_served_and_paths_stay_inside_the_folder(client, db, 
     (tmp_path.parent / "outside.jpg").write_bytes(jpeg(photo()))
     db.commit()
     assert client.get(f"/pill-recognition/references/{rows[1].id}/image", headers=headers).status_code == 404
+# --- reference face splitting -----------------------------------------------------------------------------
+
+def rxnav_with_faces(faces) -> Image.Image:
+    """A synthetic RxNav-layout reference: grey photo area, ruler on the left and bottom, caption bar."""
+    image = Image.new("RGB", (1024, 896), (128, 128, 132))
+    draw = ImageDraw.Draw(image)
+    draw.line((55, 0, 55, 712), fill=(200, 200, 200), width=2)
+    for y in range(0, 712, 20):
+        draw.line((45, y, 55, y), fill=(200, 200, 200), width=2)
+    draw.line((62, 690, 1024, 690), fill=(200, 200, 200), width=2)
+    for x in range(62, 1024, 24):
+        draw.line((x, 680, x, 690), fill=(200, 200, 200), width=2)
+    draw.rectangle((0, 770, 1023, 895), fill=(30, 60, 150))
+    for box, colour in faces:
+        draw.ellipse(box, fill=colour)
+    return image
+
+
+def ruler_pixels(image: Image.Image) -> int:
+    return int((np.abs(np.asarray(image.convert("RGB")).astype(int) - 200) < 6).all(axis=2).sum())
+
+
+def test_split_faces_gives_one_square_crop_per_face_without_ruler():
+    image = rxnav_with_faces([((120, 150, 450, 520), (230, 60, 60)), ((520, 150, 850, 520), (230, 70, 70))])
+    faces = split_faces(image)
+    assert len(faces) == 2
+    for face in faces:
+        assert abs(face.width - face.height) <= 1 and face.width < 700
+        assert ruler_pixels(face) == 0
+
+    stacked = split_faces(rxnav_with_faces([((300, 40, 760, 300), (60, 60, 230)), ((300, 360, 760, 640), (70, 70, 230))]))
+    assert len(stacked) == 2
+
+
+def test_split_faces_falls_back_to_the_ruler_cropped_image():
+    zoomed = split_faces(rxnav_with_faces([((80, 20, 1020, 690), (240, 240, 240))]))  # one pill fills the photo
+    empty = split_faces(rxnav_with_faces([]))
+    for views in (zoomed, empty):
+        assert len(views) == 1 and views[0].size == (962, 712)

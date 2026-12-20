@@ -129,3 +129,48 @@ def prepare_reference(image: Image.Image) -> Localized:
 
 def prepare_query(image: Image.Image) -> Localized:
     return localize_pill(image)
+FACE_MIN_AREA = 0.01  # a face covers at least 1 % of the (ruler-cropped) image
+FACE_KEEP_RELATIVE = 0.15  # components smaller than 15 % of the largest are not faces (ruler digits, specks)
+MAX_FACES = 2  # a reference photo shows the two sides of the pill
+
+
+def square_crop(image: Image.Image, box, pad: float = PAD) -> Image.Image:
+    """Square crop centred on `box` (left, top, right, bottom), shifted to stay inside the image."""
+    left, top, right, bottom = box
+    side = max(right - left, bottom - top) * (1 + 2 * pad)
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    side = min(side, max(image.width, image.height))
+    x0 = min(max(0, cx - side / 2), max(0, image.width - side))
+    y0 = min(max(0, cy - side / 2), max(0, image.height - side))
+    return image.crop(tuple(round(v) for v in (x0, y0, min(image.width, x0 + side), min(image.height, y0 + side))))
+
+
+def split_faces(image: Image.Image) -> list[Image.Image]:
+    """Reference image: one square crop per visible pill face (at most two, largest first).
+
+    Unlike `localize_pill`, components touching the image border are kept (the pills of a reference photo may
+    touch the edge of the photo area). The ruler ticks are thin and removed by the mask's morphological opening;
+    the ruler digits are small and fall under FACE_MIN_AREA. If no convincing face is found, or a single "face"
+    covers almost the whole image, the ruler-cropped image is returned as the only view.
+    """
+    image = image.convert("RGB")
+    if is_rxnav_layout(image):
+        image = crop_rxnav_layout(image)
+    small = image.copy()
+    small.thumbnail((WORK_SIDE, WORK_SIDE))
+    mask = foreground_mask(np.asarray(small))
+    h, w = mask.shape
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    parts = [(int(a), int(x), int(y), int(x + bw), int(y + bh))
+             for x, y, bw, bh, a in (stats[i] for i in range(1, n)) if a >= FACE_MIN_AREA * h * w]
+    if not parts:
+        return [image]
+    parts.sort(reverse=True)
+    largest = parts[0][0]
+    parts = [p for p in parts if p[0] >= FACE_KEEP_RELATIVE * largest][:MAX_FACES]
+    left, top = min(p[1] for p in parts), min(p[2] for p in parts)
+    right, bottom = max(p[3] for p in parts), max(p[4] for p in parts)
+    if (right - left) * (bottom - top) > MAX_BOX * h * w and len(parts) == 1:
+        return [image]
+    scale = image.width / small.width
+    return [square_crop(image, tuple(v * scale for v in p[1:])) for p in parts]

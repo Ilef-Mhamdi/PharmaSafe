@@ -94,6 +94,29 @@ def vectors(rows, method: str, is_reference: bool) -> np.ndarray:
     matrix = np.asarray(out, dtype=np.float32)
     return matrix / np.linalg.norm(matrix, axis=1, keepdims=True).clip(min=1e-12)
 
+def face_vectors(rows) -> tuple[np.ndarray, np.ndarray]:
+    """One vector per pill face of every reference image, and the gallery index each face belongs to."""
+    from app.services.pill_preprocess import split_faces
+    from app.services.pill_recognition import embed
+
+    out, owner, batch = [], [], []
+
+    def flush():
+        if batch:
+            out.extend(embed(batch))
+            batch.clear()
+
+    for i, r in enumerate(rows):
+        with Image.open(ROOT / r["local_path"]) as im:
+            faces = split_faces(im.convert("RGB"))
+        for face in faces:
+            batch.append(face)
+            owner.append(i)
+            if len(batch) == 16:
+                flush()
+    flush()
+    matrix = np.asarray(out, dtype=np.float32)
+    return matrix / np.linalg.norm(matrix, axis=1, keepdims=True).clip(min=1e-12), np.asarray(owner)
 
 def ranking_metrics(order: np.ndarray, relevant: np.ndarray) -> dict:
     """order: gallery indices best first; relevant: boolean per gallery index."""
@@ -117,6 +140,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate pill image recognition.")
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--methods", default="colour_hist_localized,dinov2_whole_image,dinov2_localized,dinov2_ref_whole")
+    parser.add_argument("--tag", default="", help="suffix for the output files, to keep other runs")
     args = parser.parse_args()
     methods = args.methods.split(",")
 
@@ -135,9 +159,18 @@ def main() -> None:
     per_query, summary = [], {}
     for method in methods:
         started = time.time()
-        g = vectors(gallery, method, is_reference=True)
-        q = vectors(queries, method, is_reference=False)
-        scores = q @ g.T
+        if method == "dinov2_ref_faces":
+            # Queries as in the application; each reference is scored by its best-matching face.
+            face_matrix, owner = face_vectors(gallery)
+            q = vectors(queries, "dinov2_localized", is_reference=False)
+            face_scores = q @ face_matrix.T
+            scores = np.full((len(queries), len(gallery)), -np.inf, dtype=np.float32)
+            for j, i in enumerate(owner):
+                scores[:, i] = np.maximum(scores[:, i], face_scores[:, j])
+        else:
+            g = vectors(gallery, method, is_reference=True)
+            q = vectors(queries, method, is_reference=False)
+            scores = q @ g.T
         results = {"product": [], "rxcui": []}
         for i, query in enumerate(queries):
             order = np.argsort(-scores[i], kind="stable")
@@ -167,7 +200,7 @@ def main() -> None:
               f"({time.time() - started:.0f} s)", flush=True)
 
     OUT.mkdir(exist_ok=True)
-    with open(OUT / f"pill_recognition_{args.split}.csv", "w", newline="", encoding="utf-8") as f:
+    with open(OUT / f"pill_recognition_{args.split}{args.tag}.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(per_query[0].keys()))
         writer.writeheader()
         writer.writerows(per_query)
@@ -181,9 +214,9 @@ def main() -> None:
         "bootstrap_resamples": BOOTSTRAP,
         "methods": summary,
     }
-    (OUT / f"pill_recognition_{args.split}_summary.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"Written: eval/pill_recognition_{args.split}.csv and eval/pill_recognition_{args.split}_summary.json")
-
+    (OUT / f"pill_recognition_{args.split}{args.tag}_summary.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"Written: eval/pill_recognition_{args.split}{args.tag}.csv and eval/pill_recognition_{args.split}{args.tag}_summary.json")
+    
 
 if __name__ == "__main__":
     main()
