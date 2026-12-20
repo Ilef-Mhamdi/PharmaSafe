@@ -76,3 +76,21 @@ def resolve_to_ingredients(rxcui: str) -> list[Concept]:
         return [concept]
     ingredients = get_ingredients(rxcui)
     return ingredients or [concept]  # fall back to the concept itself, tty tells the caller what it is
+
+def ndc_status(ndc11: str) -> tuple[str | None, str | None, str]:
+    """
+    Returns (rxcui, concept name, NDC status) for an 11-digit NDC. Old NDCs (C3PI dates from 2018) may have no
+    current rxcui: the most recent concept of their history is used then. (None, None, status) when unknown.
+    """
+    data = _get("/ndcstatus.json", {"ndc": ndc11})
+    status = data.get("ndcStatus") or {}
+    rxcui, name = status.get("rxcui") or None, status.get("conceptName") or None
+    if not rxcui:
+        for entry in status.get("ndcHistory") or []:
+            if entry.get("activeRxcui"):
+                rxcui = entry["activeRxcui"]
+                break
+        if rxcui:
+            concept = get_concept(rxcui)
+            name = concept.name if concept else None
+    return rxcui, name, status.get("status") or "UNKNOWN"

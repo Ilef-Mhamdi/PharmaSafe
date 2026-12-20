@@ -24,3 +24,5 @@ data/dailymed/
 data/rxclass/
 # openFDA download cache
 data/openfda/
+# C3PI pill images (NLM): downloaded subset and manifest, re-created by scripts/download_c3pi.py
+data/c3pi/

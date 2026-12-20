@@ -1,0 +1,222 @@
+"""
+Pill image recognition (cahier 6.1). Images below are drawn by the tests; NDCs and names are fixtures.
+
+The real model is replaced by a fake that maps an image to its mean colour, so these tests are fast,
+deterministic and need no download. The real model is measured by scripts/eval_pill_recognition.py.
+"""
+import io
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw
+
+from app.main import app
+from app.models.pill_image import PillReferenceImage
+from app.routers import pill_recognition as router_module
+from app.services import pill_recognition, rxnav
+from app.services.pill_preprocess import crop_rxnav_layout, is_rxnav_layout, localize_pill, prepare_reference
+from scripts.eval_pill_recognition import ranking_metrics
+from test_api import login, make_user
+
+GREY = (128, 128, 128)
+
+
+def photo(size=(800, 600), pill_box=(500, 350, 620, 410), pill_colour=(240, 240, 240), extra=None) -> Image.Image:
+    image = Image.new("RGB", size, GREY)
+    draw = ImageDraw.Draw(image)
+    if pill_box:
+        draw.ellipse(pill_box, fill=pill_colour)
+    if extra:
+        draw.rectangle(extra, fill=(20, 20, 20))
+    return image
+
+
+def jpeg(image: Image.Image) -> bytes:
+    buf = io.BytesIO()
+    image.save(buf, "JPEG", quality=95)
+    return buf.getvalue()
+
+
+# --- preprocessing ----------------------------------------------------------------------------------------
+
+def test_small_off_centre_pill_is_located_and_cropped_square():
+    result = localize_pill(photo())
+    assert result.localized
+    left, top, right, bottom = result.box
+    assert left <= 500 and top <= 350 and right >= 620 and bottom >= 410  # the whole pill is inside
+    assert abs(result.image.width - result.image.height) <= 1  # square
+    assert result.image.width < 400  # much smaller than the photo: the pill now fills the crop
+
+
+def test_dark_region_touching_the_border_is_ignored():
+    # A dark band along the right edge (table, paper corner) must not pull the box towards it.
+    result = localize_pill(photo(extra=(760, 0, 799, 599)))
+    assert result.localized
+    assert result.box[2] < 760
+
+
+def test_plain_image_is_not_localized_and_kept_whole():
+    image = photo(pill_box=None)
+    result = localize_pill(image)
+    assert not result.localized and result.box is None
+    assert result.image.size == image.size
+
+
+def test_rxnav_layout_loses_ruler_and_caption():
+    layout = Image.new("RGB", (1024, 896), GREY)
+    assert is_rxnav_layout(layout) and not is_rxnav_layout(photo())
+    assert crop_rxnav_layout(layout).size == (962, 712)
+    # A reference image with the caption bar: the caption must not decide the crop.
+    draw = ImageDraw.Draw(layout)
+    draw.rectangle((0, 770, 1023, 895), fill=(30, 60, 150))  # caption bar
+    draw.ellipse((400, 250, 700, 450), fill=(240, 240, 240))  # the pill
+    prepared = prepare_reference(layout)
+    assert prepared.localized
+    assert prepared.box[3] <= 712
+
+
+# --- ranking metrics used by the evaluation ---------------------------------------------------------------
+
+def test_ranking_metrics():
+    relevant = np.array([False, True, False, True])
+    m = ranking_metrics(np.array([0, 1, 2, 3]), relevant)
+    assert m["rank"] == 2 and m["top1"] == 0.0 and m["top5"] == 1.0 and m["rr"] == 0.5
+    assert m["ap"] == pytest.approx((1 / 2 + 2 / 4) / 2)
+
+
+# --- RxNav NDC link ---------------------------------------------------------------------------------------
+
+def test_ndc_status_uses_current_concept_or_history(monkeypatch):
+    answers = {
+        "/ndcstatus.json": {"ndcStatus": {"status": "ACTIVE", "rxcui": "T-1", "conceptName": "test drug 10 MG"}},
+    }
+    monkeypatch.setattr(rxnav, "_get", lambda path, params=None: answers[path])
+    assert rxnav.ndc_status("00000000001") == ("T-1", "test drug 10 MG", "ACTIVE")
+
+    answers["/ndcstatus.json"] = {"ndcStatus": {"status": "OBSOLETE", "rxcui": "", "conceptName": "",
+                                                "ndcHistory": [{"activeRxcui": "T-2"}]}}
+    answers["/rxcui/T-2/properties.json"] = {"properties": {"rxcui": "T-2", "name": "old drug 5 MG", "tty": "SCD"}}
+    assert rxnav.ndc_status("00000000002") == ("T-2", "old drug 5 MG", "OBSOLETE")
+
+    answers["/ndcstatus.json"] = {"ndcStatus": {"status": "UNKNOWN"}}
+    assert rxnav.ndc_status("00000000003") == (None, None, "UNKNOWN")
+
+
+# --- API with a fake model --------------------------------------------------------------------------------
+
+def fake_embed(images):
+    """Mean colour of each image, as a unit vector. Stands in for the real model."""
+    out = []
+    for image in images:
+        v = np.asarray(image.convert("RGB"), dtype=np.float64).reshape(-1, 3).mean(axis=0) + 1.0
+        out.append((v / np.linalg.norm(v)).tolist())
+    return out
+
+
+@pytest.fixture
+def client(db, monkeypatch, tmp_path):
+    monkeypatch.setattr(pill_recognition, "embed", fake_embed)
+    monkeypatch.setattr(router_module, "IMAGE_ROOT", tmp_path)
+    return TestClient(app)
+
+
+def seed(db, tmp_path):
+    colours = {"red pill": (230, 30, 30), "white pill": (240, 240, 240), "blue pill": (30, 30, 230)}
+    rows = []
+    for i, (name, colour) in enumerate(colours.items()):
+        image = photo(pill_colour=colour)
+        (tmp_path / "reference").mkdir(exist_ok=True)
+        image.save(tmp_path / f"reference/{i}.jpg")
+        rows.append(PillReferenceImage(
+            ndc11=f"0000000000{i}", part=1, product_code=f"000000000", name=name, rxcui=f"T-{i}",
+            rxnorm_name=f"{name} 10 MG", image_path=f"reference/{i}.jpg", c3pi_path=f"disc/{i}.jpg",
+            model=pill_recognition.MODEL_NAME, embedding=fake_embed([localize_pill(image).image])[0],
+            source="import:c3pi",
+        ))
+    db.add_all(rows)
+    db.commit()
+    return rows
+
+
+def upload(client, headers, data, content_type="image/jpeg", **params):
+    return client.post("/pill-recognition/search", files={"file": ("pill.jpg", data, content_type)},
+                       params=params, headers=headers)
+
+
+def test_search_ranks_possible_matches_and_carries_its_limits(client, db, tmp_path):
+    seed(db, tmp_path)
+    headers = login(client, make_user(db, "pharmacist").email)
+    # A different photo of a red pill: other size and position, same colour.
+    r = upload(client, headers, jpeg(photo(size=(1000, 700), pill_box=(100, 100, 260, 190), pill_colour=(225, 35, 35))))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["status"] == "ok" and body["localized"] is True and body["localization_note"] is None
+    assert body["evidence_type"] == "model_prediction"
+    assert "not an identification" in body["statement"] and body["limits"]
+    assert [m["name"] for m in body["matches"]][0] == "red pill"
+    sims = [m["similarity"] for m in body["matches"]]
+    assert sims == sorted(sims, reverse=True) and all(0 <= s <= 1 for s in sims)
+    assert body["reference_count"] == 3
+    assert len(upload(client, headers, jpeg(photo()), k=1).json()["matches"]) == 1
+
+
+def test_whole_image_used_when_the_pill_is_not_found(client, db, tmp_path):
+    seed(db, tmp_path)
+    headers = login(client, make_user(db, "pharmacist").email)
+    body = upload(client, headers, jpeg(photo(pill_box=None))).json()
+    assert body["localized"] is False and body["localization_note"]
+
+
+def test_empty_reference_base(client, db):
+    headers = login(client, make_user(db, "pharmacist").email)
+    body = upload(client, headers, jpeg(photo())).json()
+    assert body["status"] == "no_reference_base" and body["matches"] == []
+
+
+def test_upload_validation(client, db, tmp_path):
+    seed(db, tmp_path)
+    headers = login(client, make_user(db, "pharmacist").email)
+    assert upload(client, headers, b"not an image").status_code == 400
+    assert upload(client, headers, b"").status_code == 400
+    assert upload(client, headers, jpeg(photo()), content_type="image/gif").status_code == 415
+    gif = io.BytesIO()
+    photo().save(gif, "GIF")
+    assert upload(client, headers, gif.getvalue()).status_code == 400  # claims JPEG, is a GIF
+    assert upload(client, headers, jpeg(photo()), k=0).status_code == 422
+    assert upload(client, headers, jpeg(photo()), k=11).status_code == 422
+
+
+def test_model_unavailable_gives_503(client, db, tmp_path, monkeypatch):
+    seed(db, tmp_path)
+
+    def broken(images):
+        raise pill_recognition.ModelUnavailable("The image model could not be loaded: OSError")
+
+    monkeypatch.setattr(pill_recognition, "embed", broken)
+    headers = login(client, make_user(db, "pharmacist").email)
+    assert upload(client, headers, jpeg(photo())).status_code == 503
+
+
+def test_roles(client, db, tmp_path):
+    rows = seed(db, tmp_path)
+    image_path = f"/pill-recognition/references/{rows[0].id}/image"
+    assert client.get("/pill-recognition/status").status_code in (401, 403)
+    assert client.get(image_path).status_code in (401, 403)
+    researcher = login(client, make_user(db, "researcher").email)
+    assert client.get("/pill-recognition/status", headers=researcher).status_code == 403
+    assert upload(client, researcher, jpeg(photo())).status_code == 403
+    admin = login(client, make_user(db, "administrator").email)
+    assert client.get("/pill-recognition/status", headers=admin).json()["reference_count"] == 3
+
+
+def test_reference_image_is_served_and_paths_stay_inside_the_folder(client, db, tmp_path):
+    rows = seed(db, tmp_path)
+    headers = login(client, make_user(db, "pharmacist").email)
+    r = client.get(f"/pill-recognition/references/{rows[0].id}/image", headers=headers)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert client.get("/pill-recognition/references/999999/image", headers=headers).status_code == 404
+    rows[1].image_path = "../outside.jpg"
+    (tmp_path.parent / "outside.jpg").write_bytes(jpeg(photo()))
+    db.commit()
+    assert client.get(f"/pill-recognition/references/{rows[1].id}/image", headers=headers).status_code == 404
