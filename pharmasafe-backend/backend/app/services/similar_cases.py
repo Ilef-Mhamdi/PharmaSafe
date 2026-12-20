@@ -32,23 +32,24 @@ VARIANTS = (VARIANT_INGREDIENTS, VARIANT_CLASSES)
 SOURCE_TAG = "computed:bag_of_ingredients"
 
 
-def ingredient_profiles(db: Session) -> tuple[dict[int, set[int]], int, int]:
+def ingredient_profiles(db: Session, patient_id: int | None = None) -> tuple[dict[int, set[int]], int, int]:
     """
-    Returns (profiles, pairs_total, pairs_without_ingredient).
+    Returns (profiles, pairs_total, pairs_without_ingredient). With patient_id, only that patient is read.
     profiles: patient_id -> set of drugs.id (ingredients ever had).
     A (patient, medication) pair has no ingredient when the medication has no stored rxnorm_code that
     matches a row of `drugs`; such pairs are counted, never guessed.
     """
-    started = (
-        db.query(MedicationEvent.patient_id, MedicationEvent.medication_id)
-        .filter(MedicationEvent.event_type == MedicationEventType.started)
-        .all()
+    started_q = db.query(MedicationEvent.patient_id, MedicationEvent.medication_id).filter(
+        MedicationEvent.event_type == MedicationEventType.started
     )
-    prescribed = (
-        db.query(Prescription.patient_id, PrescriptionItem.medication_id)
-        .join(Prescription, PrescriptionItem.prescription_id == Prescription.id)
-        .all()
+    prescribed_q = db.query(Prescription.patient_id, PrescriptionItem.medication_id).join(
+        Prescription, PrescriptionItem.prescription_id == Prescription.id
     )
+    if patient_id is not None:
+        started_q = started_q.filter(MedicationEvent.patient_id == patient_id)
+        prescribed_q = prescribed_q.filter(Prescription.patient_id == patient_id)
+    started = started_q.all()
+    prescribed = prescribed_q.all()
     pairs = {(p, m) for p, m in started} | {(p, m) for p, m in prescribed}
 
     drug_of_medication = dict(
@@ -153,3 +154,115 @@ def build_case_base(db: Session, apply: bool = False) -> dict:
 
     summary["vocabulary_version_written"] = version
     return summary
+
+# --- search -----------------------------------------------------------------------------------------
+
+def latest_version(db: Session, variant: str) -> int | None:
+    """The newest vocabulary version that has stored vectors for this variant."""
+    return (
+        db.query(func.max(PatientProfileEmbedding.vocabulary_version))
+        .filter(PatientProfileEmbedding.variant == variant)
+        .scalar()
+    )
+
+
+def search_similar(db: Session, patient_id: int, variant: str = VARIANT_INGREDIENTS, k: int = 5) -> dict:
+    """
+    Finds the k stored profiles closest to the patient's CURRENT profile (cosine similarity, pgvector `<=>`).
+
+    The query vector is rebuilt from today's data with the vocabulary of the newest version, so it does not
+    depend on a stored vector that may be out of date. Ingredients the vocabulary does not know are returned
+    in `not_in_vocabulary`, never dropped silently. The patient's own stored vector is excluded.
+
+    Each match is explained: shared ingredients, ingredients only the case has, ingredients only the
+    patient has and (variant ingredients_classes) shared classes. Read-only: nothing is written.
+    """
+    if variant not in VARIANTS:
+        raise ValueError(f"unknown variant {variant!r}")
+    result = {
+        "variant": variant,
+        "vocabulary_version": None,
+        "query_ingredients": [],
+        "not_in_vocabulary": [],
+        "ingredients_without_rxnorm_link": 0,
+        "status": "ok",
+        "matches": [],
+    }
+
+    version = latest_version(db, variant)
+    if version is None:
+        result["status"] = "no_case_base"
+        return result
+    result["vocabulary_version"] = version
+
+    vocabulary = (
+        db.query(ProfileVocabulary)
+        .filter(ProfileVocabulary.version == version)
+        .order_by(ProfileVocabulary.position)
+        .all()
+    )
+    ingredient_slots = [v for v in vocabulary if v.kind == "ingredient"]
+    class_slots = [v for v in vocabulary if v.kind == "class"] if variant == VARIANT_CLASSES else []
+    slots = ingredient_slots + class_slots
+    position_of_drug = {v.drug_id: i for i, v in enumerate(ingredient_slots)}
+    position_of_class = {v.drug_class_id: len(ingredient_slots) + i for i, v in enumerate(class_slots)}
+
+    profiles, _, missing = ingredient_profiles(db, patient_id)
+    own = profiles.get(patient_id, set())
+    result["ingredients_without_rxnorm_link"] = missing
+    names = dict(db.query(Drug.id, Drug.name).filter(Drug.id.in_(own)).all()) if own else {}
+    result["query_ingredients"] = sorted(names[d] for d in own if d in position_of_drug)
+    result["not_in_vocabulary"] = sorted(names[d] for d in own if d not in position_of_drug)
+
+    query = [0.0] * len(slots)
+    for d in own:
+        if d in position_of_drug:
+            query[position_of_drug[d]] = 1.0
+    if class_slots:
+        for classes in class_map(db, sorted(own)).values():
+            for c in classes:
+                if c in position_of_class:
+                    query[position_of_class[c]] = 1.0
+    if not any(query):
+        # Cosine similarity is undefined for an empty profile: no search, and say why.
+        result["status"] = "empty_profile"
+        return result
+
+    distance = PatientProfileEmbedding.embedding.cosine_distance(query)
+    rows = (
+        db.query(PatientProfileEmbedding, Patient, distance.label("distance"))
+        .join(Patient, Patient.id == PatientProfileEmbedding.patient_id)
+        .filter(
+            PatientProfileEmbedding.variant == variant,
+            PatientProfileEmbedding.vocabulary_version == version,
+            PatientProfileEmbedding.patient_id != patient_id,
+        )
+        .order_by(distance, PatientProfileEmbedding.patient_id)
+        .limit(k)
+        .all()
+    )
+
+    query_set = {i for i, x in enumerate(query) if x}
+    today = datetime.now(timezone.utc).date()
+    for embedding, case, dist in rows:
+        case_set = {i for i, x in enumerate(embedding.embedding) if x}
+
+        def labels(positions: set[int], kind: str) -> list[str]:
+            return sorted(slots[i].label for i in positions if slots[i].kind == kind)
+
+        age = None
+        if case.date_of_birth:
+            dob = case.date_of_birth
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+        result["matches"].append({
+            "case_patient_id": case.id,
+            "sex": case.sex,
+            "age_years": age,
+            "similarity": round(1.0 - float(dist), 4),
+            "shared_ingredients": labels(query_set & case_set, "ingredient"),
+            "only_in_case": labels(case_set - query_set, "ingredient"),
+            "only_in_patient": labels(query_set - case_set, "ingredient"),
+            "shared_classes": labels(query_set & case_set, "class"),
+            "computed_at": embedding.computed_at,
+        })
+    return result
